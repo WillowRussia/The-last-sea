@@ -332,7 +332,16 @@ function feedback(E,state,owned,r){
  header();
  if(phase===0)licences();if(phase===1)schedule();if(phase===2)advertising();if(phase===3)results();if(phase===4)development();if(phase===5)ending();if(phase===6)menu();if(phase===7)screening();if(phase===8)newspaper();
  root.dataset.phase=String(phase);const scene=state.week+":"+phase+(phase===7?":"+showIndex:"");root.dataset.scene=scene;root.dataset.mood=phase===3?(report.profit>=0?"good":"bad"):phase===5?(E.won(state)?"good":"bad"):phase===7?(report.shows[showIndex]?.failed?"bad":report.shows[showIndex]?.visitors===state.capacity?"full":"normal"):"normal";
- if(oldScene!==scene){if(oldPhase!==undefined){moveToScene();showTransition()}if(canAnimate()){if(root.classList){void root.offsetWidth;root.classList.add("scene-enter")}animateScene()}}
+ if(oldScene!==scene){
+ if(oldPhase!==undefined){moveToScene();showTransition()}
+ if(canAnimate()){
+  if(root.classList){void root.offsetWidth;root.classList.add("scene-enter")}
+  animateScene();
+  // Release fill-mode transforms after entry so hover and press work normally.
+  const currentSerial=sceneSerial;
+  if(typeof window.setTimeout==="function")window.setTimeout(()=>{if(sceneSerial===currentSerial)root.classList?.remove("scene-enter")},phase===5?3700:phase===3?2000:phase===8?1250:1400);
+ }
+}
  if(phase!==6)save();
  }
  function paperIllustration(week){
@@ -487,7 +496,7 @@ function feedback(E,state,owned,r){
   if((a==="next"&&phase===4)||(a==="free"&&phase===5&&E.won(state))){if(a==="next"&&!state.free&&state.week===E.WEEKS)phase=5;else{state={...state,week:state.week+1,special:false,free:state.free||a==="free",estimates:{},decision:null};owned=[];selected=[];invalidate();report=null;help=state.week<=2;demo=null;phase=8}}
   render();
  }
- document.addEventListener("click",ev=>{const b=ev.target.closest("[data-action]");if(!b||b.disabled)return;const action=b.dataset.action,oldScene=root.dataset.scene;handle(action);if(oldScene===root.dataset.scene&&canAnimate()&&root.querySelectorAll){const next=Array.from(root.querySelectorAll("[data-action]")).find(el=>el.dataset.action===action)||b;if(next.classList){next.classList.remove("pressed-flash");void next.offsetWidth;next.classList.add("pressed-flash")}}});
+ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-action]");if(!b||b.disabled)return;const action=b.dataset.action,oldScene=root.dataset.scene;handle(action);if(oldScene===root.dataset.scene&&canAnimate()&&root.querySelectorAll){const next=Array.from(root.querySelectorAll("[data-action]")).find(el=>el.dataset.action===action)||b;if(next.classList){next.classList.remove("pressed-flash");void next.offsetWidth;next.classList.add("pressed-flash");if(typeof window.setTimeout==="function"){const token=String((Number(next.dataset.pressToken)||0)+1);next.dataset.pressToken=token;window.setTimeout(()=>{if(next.dataset.pressToken===token)next.classList.remove("pressed-flash")},440)}}}});
  root.addEventListener("input",function inputHandler(ev){
  const el=ev.target;if(!el.matches("[data-ad],[data-range]"))return;
  const id=el.dataset.ad||el.dataset.range,v=Number(el.value);

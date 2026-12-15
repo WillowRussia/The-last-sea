@@ -129,3 +129,7 @@ html:has(body.cinema-game){scroll-behavior:auto}
 body[data-motion="reduced"] *,body[data-motion="reduced"] *::before,body[data-motion="reduced"] *::after{animation:none!important;transition:none!important}
 body[data-motion="reduced"] #sceneTransition{opacity:0!important}body[data-motion="reduced"] button:hover{transform:none!important}
 @media(prefers-reduced-motion:reduce){body.cinema-game:not([data-motion="full"]) *,body.cinema-game:not([data-motion="full"]) *::before,body.cinema-game:not([data-motion="full"]) *::after{animation:none!important;transition:none!important}body.cinema-game:not([data-motion="full"]) #sceneTransition{opacity:0!important}body.cinema-game:not([data-motion="full"]) button:hover{transform:none!important}}
+
+/* Do not leave a completed animation in control of the hover transform. */
+.cinema-game .scene-enter .film,.cinema-game .scene-enter .review,.cinema-game .scene-enter .decision-grid>.panel2{animation-fill-mode:backwards}
+.cinema-game .screen-failed .screen-line{background:linear-gradient(#514b51,#34313a);color:#e8dbd4;border-color:#81747d;box-shadow:none}
