@@ -12,7 +12,7 @@ function makeEngine(){
  [["m",12,14,8,1,2],["o",13,32,3,2,1],["s",14,26,6,1,2],["l",16,30,5,2,1],["m",17,27,6,1,2],["o",18,35,4,2,1],["s",19,25,7,1,2]]
  ];
  const PRICE=45, SERVICE=200, OVERHEAD=1050, UNIT=30, STAFF=8, ADLIMIT=240, UPGRADE=1050, BUFFET=1250, TARGET=15000, REPTARGET=60, WEEKS=8;
- const initial=(seed=20261215)=>({week:1,cash:5000,rep:35,capacity:40,upgraded:false,buffet:false,price:45,special:false,free:false,seed,observations:[],estimates:{},decision:null,projector:false,facade:false,sound:false,lobby:false});
+ const initial=(seed=20261215)=>({week:1,cash:5000,rep:35,capacity:40,upgraded:false,buffet:false,price:45,special:false,free:false,seed,observations:[],estimates:{},decision:null,incidentDeckVersion:1,projector:false,facade:false,sound:false,lobby:false});
  
  const groups=[
  {id:"students",name:"Студенты",person:"Студент",genres:["Комедия","Фантастика"],channels:{social:1.6,poster:.85,paper:.35,flyer:1.2}},
@@ -36,26 +36,64 @@ function makeEngine(){
  {id:"school",title:"Предложение школьного клуба",news:"Родительский комитет ищет кинотеатр для совместного похода.",choices:[{id:"ignore",label:"Отказаться",cost:0,text:"Обычная программа недели."},{id:"group",label:"Подготовить семейную программу",cost:120,text:"Семьи особенно заинтересуются дневными сеансами."}]},
  {id:"technical",title:"Письмо от киномеханика",news:"Старый проектор начал работать с перебоями.",choices:[{id:"ignore",label:"Пока отложить ремонт",cost:0,text:"Возможны проблемы во время одного из показов."},{id:"service",label:"Провести обслуживание",cost:350,text:"Техническая проблема будет устранена."}]},
  {id:"staff",title:"Сотрудник заболел",news:"На этой неделе рекламная команда работает в сокращённом составе.",choices:[{id:"ignore",label:"Справиться своими силами",cost:0,text:"Меньше времени на размещение объявлений."},{id:"hire",label:"Нанять помощника",cost:180,text:"Восстановит рабочее время команды."}]},
- {id:"club",title:"Письмо местного киноклуба",news:"Клуб предлагает рассказать своим участникам о тематических показах.",choices:[{id:"ignore",label:"Не участвовать",cost:0,text:"Обычный спрос."},{id:"partner",label:"Поддержать встречу киноклуба",cost:160,text:"Поклонники жанра недели охотнее придут на сеансы."}]}];
- function incident(s){if(s.week<3)return null;return incidents[drawInt(s.seed,"incident:"+s.week,0,incidents.length-1)]}
+ {id:"club",title:"Письмо местного киноклуба",news:"Клуб предлагает рассказать своим участникам о тематических показах.",choices:[{id:"ignore",label:"Не участвовать",cost:0,text:"Обычный спрос."},{id:"partner",label:"Поддержать встречу киноклуба",cost:160,text:"Поклонники жанра недели охотнее придут на сеансы."}]},
+ {id:"roadworks",title:"Ремонт улицы",news:"Возле кинотеатра начались дорожные работы. Привычный вход со стороны остановки закрыт.",choices:[{id:"ignore",label:"Оставить вход без изменений",cost:0,text:"Части прохожих будет трудно найти дорогу."},{id:"signs",label:"Разместить указатели к боковому входу",cost:140,text:"Поможет посетителям найти кинотеатр."}]},
+ {id:"university",title:"Студенческая неделя",news:"Университет организует неделю культурного досуга. Студсовет ищет партнёров для вечерних мероприятий.",choices:[{id:"ignore",label:"Работать по обычной программе",cost:0,text:"Дополнительной поддержки студсовета не будет."},{id:"campus",label:"Договориться со студсоветом",cost:130,text:"Вечерние комедии и фантастика заинтересуют больше студентов."}]},
+ {id:"radio",title:"Эфир местного радио",news:"Радиостанция предлагает рассказать о кинотеатре в культурной рубрике.",choices:[{id:"ignore",label:"Отказаться от эфира",cost:0,text:"Продвижение останется прежним."},{id:"broadcast",label:"Заказать интервью о репертуаре",cost:170,text:"О кинотеатре услышат новые жители, особенно будущие вечерние посетители."}]},
+ {id:"printer",title:"Предложение типографии",news:"Местная типография освобождает тиражные мощности и предлагает скидку на печать.",choices:[{id:"ignore",label:"Сохранить обычные тарифы",cost:0,text:"Стоимость рекламных материалов не изменится."},{id:"printdeal",label:"Оплатить доступ к льготному тиражу",cost:45,text:"Уличные афиши и листовки будут дешевле на этой неделе."}]},
+ {id:"volunteers",title:"Помощь жителей района",news:"Активисты готовы помочь распространять афиши и объявления, если кинотеатр возьмёт на себя организацию.",choices:[{id:"ignore",label:"Поблагодарить и отказаться",cost:0,text:"Рекламная команда работает в обычном режиме."},{id:"volunteer",label:"Организовать работу добровольцев",cost:80,text:"У команды появится дополнительное время для продвижения."}]},
+ {id:"fair",title:"Ярмарка на городской площади",news:"Днём в районе пройдёт ярмарка. Многие семьи собираются провести время на улице.",choices:[{id:"ignore",label:"Не участвовать в ярмарке",cost:0,text:"Дневные показы могут потерять часть зрителей."},{id:"fairbooth",label:"Открыть стенд кинотеатра",cost:150,text:"Посетители ярмарки узнают о кино; появится интерес к более поздним показам."}]},
+ {id:"blogger",title:"Визит городского блогера",news:"Автор местного культурного сообщества предлагает рассказать о возрождении кинотеатра.",choices:[{id:"ignore",label:"Не приглашать блогера",cost:0,text:"Продвижение в интернете останется прежним."},{id:"blogvisit",label:"Организовать встречу и обзор афиши",cost:120,text:"Публикации кинотеатра в соцсетях получат больший отклик."}]}];
+ function incident(s){
+ if(s.week<3)return null;
+ const anchor=s.incidentAnchor;
+ if(anchor&&s.week===anchor.week)return incidents.find(v=>v.id===anchor.id)||null;
+ let remaining=incidents.filter(v=>!anchor?.used.includes(v.id)),last=anchor?.id||null,picked=null;
+ const first=anchor?Math.max(3,anchor.week+1):3;
+ for(let week=first;week<=s.week;week++){
+  if(!remaining.length)remaining=incidents.slice();
+  const eligible=remaining.filter(v=>v.id!==last);
+  const pool=eligible.length?eligible:remaining;
+  picked=pool[drawInt(s.seed,"incident-deck:"+week,0,pool.length-1)];
+  remaining=remaining.filter(v=>v.id!==picked.id);last=picked.id;
+ }
+ return picked;
+ }
+ function migrateIncidents(s,history,phase){
+ if(s.incidentDeckVersion===1)return s;
+ if(s.week<3)return {...s,incidentDeckVersion:1};
+ // Preserve the event from the previous release for a week already in progress.
+ const old=incidents[drawInt(s.seed,"incident:"+s.week,0,4)];
+ const past=history.slice(0,([3,4,5,7].includes(phase)&&history.length)?-1:history.length);
+ const used=[...new Set([...past.map(r=>incidents.find(v=>v.title===r.incident)?.id).filter(Boolean),old.id])];
+ return {...s,incidentDeckVersion:1,incidentAnchor:{week:s.week,id:old.id,used}};
+ }
+ function incidentDemand(s,f,start){
+ const id=incident(s)?.id,choice=decision(s)?.id;
+ if(id==="roadworks")return choice==="signs"?0:-4;
+ if(id==="university"&&choice==="campus"&&start>=16&&["Комедия","Фантастика"].includes(f.genre))return 6;
+ if(id==="radio"&&choice==="broadcast")return start>=16?5:2;
+ if(id==="fair")return start<16?(choice==="fairbooth"?-1:-5):(choice==="fairbooth"?5:0);
+ return 0;
+ }
  function decision(s){const inc=incident(s);return inc?.choices.find(c=>c.id===s.decision)||inc?.choices[0]||null}
  function has(s,id){return !!s[id]}
  function upgradeCount(s){return improvements.filter(u=>has(s,u.id)).length}
  function buyImprovement(s,id){const u=improvements.find(x=>x.id===id);if(!u||has(s,id)||s.week<u.week||s.cash<u.cost)return null;return {...s,[id]:true,cash:s.cash-u.cost,capacity:s.capacity+(id==="upgraded"?12:0)}}
  function won(s){return s.cash>=TARGET&&s.rep>=REPTARGET&&upgradeCount(s)>=2}
  function budget(s){return ADLIMIT+(s.week>=5?60:0)+(s.decision==="promo"?90:0)}
- function workHours(s){return STAFF+(s.week>=5?2:0)-(incident(s)?.id==="staff"&&s.decision!=="hire"?3:0)}
+ function workHours(s){return STAFF+(s.week>=5?2:0)-(incident(s)?.id==="staff"&&s.decision!=="hire"?3:0)+(s.decision==="volunteer"?4:0)}
  function audienceWeights(s,f,start){return groups.map(g=>{let w=g.genres.includes(f.genre)?1.65:.75;if(g.id==="families")w*=start<16?1.6:.55;if(g.id==="workers")w*=start>=16?1.65:.65;if(g.id==="students")w*=start>=16?1.25:.9;if(g.id==="regulars")w*=start<17?1.15:.85;if(ticket(s)===55&&["students","families"].includes(g.id))w*=.7;if(ticket(s)===35&&g.id==="students")w*=1.3;if(s.buffet&&g.id==="families")w*=1.2;if(s.lobby&&["families","regulars"].includes(g.id))w*=1.25;if(s.decision==="group"&&g.id==="families"&&start<16)w*=1.6;if(s.decision==="loyalty"&&g.id==="regulars")w*=1.3;return w})}
  function split(total,weights){const sum=weights.reduce((a,b)=>a+b,0);if(!sum)return weights.map(()=>0);const raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);for(const i of raw.map((v,i)=>i).sort((a,b)=>(raw[b]-out[b])-(raw[a]-out[a])||a-b)){if(left--<=0)break;out[i]++}return out}
  function filmType(f){return ["l","d"].includes(f.id)?"Классика":["s","o","k"].includes(f.id)?"Премьера":"Независимое кино"}
  function popularity(s,f){const history=(s.observations||[]).filter(h=>h.film===f.id),times=history.length,last=history.at(-1),type=filmType(f),age=Math.max(0,s.week-({s:1,o:2,k:3}[f.id]||1)),fatigue=Math.min(11,Math.floor(times*(type==="Классика"?.7:1.55))),returning=last&&s.week-(last.week||s.week)>=3?4:0,buzz=type==="Независимое кино"?Math.min(5,history.filter(h=>h.fill>=.75).length*2):0,novelty=type==="Премьера"?Math.max(-5,5-age*2):0;return -fatigue+returning+buzz+novelty}
- function demandAdjustment(s,f,start){const weights=audienceWeights(s,f,start);return Math.round((weights.reduce((a,b)=>a+b,0)-4.5)*2)+popularity(s,f)+(s.facade?2:0)+(s.projector?1:0)+(s.sound&&["Приключения","Фантастика"].includes(f.genre)?4:0)+(s.lobby?1:0)+(incident(s)?.id==="competitor"&&!s.decision||incident(s)?.id==="competitor"&&s.decision==="ignore"?-3:0)+(s.decision==="partner"&&event(s).genre===f.genre?5:0)}
+ function demandAdjustment(s,f,start){const weights=audienceWeights(s,f,start);return Math.round((weights.reduce((a,b)=>a+b,0)-4.5)*2)+popularity(s,f)+(s.facade?2:0)+(s.projector?1:0)+(s.sound&&["Приключения","Фантастика"].includes(f.genre)?4:0)+(s.lobby?1:0)+(incident(s)?.id==="competitor"&&!s.decision||incident(s)?.id==="competitor"&&s.decision==="ignore"?-3:0)+(s.decision==="partner"&&event(s).genre===f.genre?5:0)+incidentDemand(s,f,start)}
  function adOptions(state,slots){return slots.flatMap(s=>channels.filter(c=>state.week>2||c.id==="social"||c.id==="poster").map(c=>{
  const weights=audienceWeights(state,s,s.start),affinity=weights.reduce((n,w,i)=>n+w*groups[i].channels[c.id],0)/weights.reduce((a,b)=>a+b,0);
- const actualRate=clamp(Math.round(s.actualRate*c.scale*affinity+(state.facade&&c.id==="poster"?2:0)),1,13),id=s.id+"~"+c.id;
+ const actualRate=clamp(Math.round(s.actualRate*c.scale*affinity+(state.facade&&c.id==="poster"?2:0)+(state.decision==="blogvisit"&&c.id==="social"?3:0)),1,13),id=s.id+"~"+c.id,money=state.decision==="printdeal"&&["poster","flyer"].includes(c.id)?c.money*.5:c.money;
  const h=(state.observations||[]).filter(h=>h.channel===c.id&&Number.isFinite(h.response)),same=h.filter(h=>h.genre===s.genre),recent=(same.length?same:h).slice(-5);
  const manual=state.estimates?.[id]?.rate,prior=oldAdRate(s,c),estimated=clamp(manual??(recent.length?Math.round(recent.reduce((n,h)=>n+h.response,0)/recent.length):prior),1,15),rateSource=manual!==undefined?"Твоя оценка":recent.length?`Журнал рекламы · ${same.length?"этот жанр":"другие жанры"} · ${recent.length} наблюд.`:"Записи прежнего рекламного менеджера",rateReference=recent.length?recent.map(h=>Number(h.response.toFixed(1))).join(", ")+" зр./пакет":prior+" зр./пакет в старых записях";
- return {...s,id,showId:s.id,channel:c.id,channelName:c.name,channelDesc:c.desc,money:c.money,hours:c.hours,rate:estimated,rateSource,rateReference,adForecastLow:Math.max(1,estimated-3),adForecastHigh:estimated+3,actualRate,rateLow:Math.max(1,actualRate-2),rateHigh:actualRate+2,cap:budget(state)/(c.money*UNIT),groupWeights:weights.map((w,i)=>w*groups[i].channels[c.id])}
+ return {...s,id,showId:s.id,channel:c.id,channelName:c.name,channelDesc:c.desc,money,hours:c.hours,rate:estimated,rateSource,rateReference,adForecastLow:Math.max(1,estimated-3),adForecastHigh:estimated+3,actualRate,rateLow:Math.max(1,actualRate-2),rateHigh:actualRate+2,cap:budget(state)/(money*UNIT),groupWeights:weights.map((w,i)=>w*groups[i].channels[c.id])}
  }))}
  function adLimits(state,owned,opts){return {money:Math.min(budget(state),Math.max(0,state.cash-licenseCost(state,owned)-overhead(state)))/UNIT,hours:workHours(state),caps:opts.map(o=>o.cap)}}
  function adLinear(opts,lim){const ids=[...new Set(opts.map(o=>o.showId))],n=opts.length;return {n,A:[opts.map(o=>o.money),opts.map(o=>o.hours),...ids.map(id=>opts.map(o=>o.showId===id?o.rate:0))],b:[lim.money,lim.hours,...ids.map(id=>{const o=opts.find(o=>o.showId===id);return Math.max(0,o.unitCapacity-o.demand)})],c:opts.map(o=>o.rate*o.unitValue-o.money*UNIT)}}
@@ -73,7 +111,7 @@ function makeEngine(){
  });
  const licenses=licenseCost(state,owned),revenue=shows.reduce((n,s)=>n+s.revenue,0),buffet=shows.reduce((n,s)=>n+s.buffet,0),ads=shows.reduce((n,s)=>n+s.ad,0),service=shows.length*SERVICE,fixed=overhead(state),profit=revenue+buffet-ads-service-licenses-fixed;
  const attendance=shows.reduce((n,s)=>n+s.visitors,0),avg=shows.length?attendance/(shows.length*state.capacity):0,raw=shows.length?Math.round((avg-.5)*12)+Math.min(3,shows.length)-(ticket(state)===55?2:0)+(state.lobby?1:0)-shows.filter(s=>s.failed).length*3:-5,rep=clamp(state.rep+raw,0,100);
- return {shows,licenses,revenue,buffet,ads,service,fixed,profit,cash:state.cash+profit,rep,repChange:rep-state.rep,avg,attendance,incident:incident(state)?.title||"",decision:decision(state)?.label||""};
+ return {shows,licenses,revenue,buffet,ads,service,fixed,profit,cash:state.cash+profit,rep,repChange:rep-state.rep,avg,attendance,incident:incident(state)?.title||"",incidentId:incident(state)?.id||"",decision:decision(state)?.label||""};
  }
 
  function event(state){const types=[{name:"Возвращение кинотеатра",genre:"",bonus:0},{name:"Сарафанное радио",genre:"Фантастика",bonus:3},{name:"Семейные выходные",genre:"Семейный",bonus:7},{name:"Вечер триллеров",genre:"Триллер",bonus:7},{name:"Неделя комедий",genre:"Комедия",bonus:7},{name:"Фестиваль фантастики",genre:"Фантастика",bonus:8},{name:"Дождливые дни",genre:"",bonus:4},{name:"Последний шанс",genre:"Драма",bonus:6}];return types[(state.week-1)%types.length]}
@@ -165,7 +203,7 @@ function makeEngine(){
  function remember(state,r){const observations=[...(state.observations||[]),...r.shows.filter(s=>!s.failed).map(s=>({film:s.film,genre:s.genre,start:s.start,week:state.week,fill:s.visitors/state.capacity,base:s.demand,capacity:state.capacity,price:ticket(state),response:s.packages>=1&&s.visitors<state.capacity?s.extra/s.packages:null})),...r.shows.filter(s=>!s.failed).flatMap(s=>(s.orders||[]).filter(o=>o.packages>=.5&&s.visitors<state.capacity).map(o=>({channel:o.channel,genre:s.genre,response:o.extra/o.packages,week:state.week})))].slice(-120);return {...state,observations};}
  function upgrade(s){if(s.upgraded||s.cash<UPGRADE)return null;return {...s,upgraded:true,capacity:s.capacity+12,cash:s.cash-UPGRADE}}
  function buyBuffet(s){return s.buffet||s.cash<BUFFET?null:{...s,buffet:true,cash:s.cash-BUFFET}}
- return {films,PRICE,SERVICE,OVERHEAD,UNIT,STAFF,ADLIMIT,UPGRADE,BUFFET,TARGET,REPTARGET,WEEKS,initial,catalog,event,licenseCost,ticket,perVisitor,overhead,candidates,compatible,validSchedule,bellmanRows,bellman,limits,linear,tableau,ratios,pivot,solution,simplex,feasible,calculate,remember,upgrade,buyBuffet,groups,channels,improvements,incident,decision,buyImprovement,upgradeCount,won,filmType,adOptions,adLimits,adLinear,runWeek,budget,workHours,oldLedger,oldAds,oldDemand,oldAdRate};
+ return {films,PRICE,SERVICE,OVERHEAD,UNIT,STAFF,ADLIMIT,UPGRADE,BUFFET,TARGET,REPTARGET,WEEKS,initial,catalog,event,licenseCost,ticket,perVisitor,overhead,candidates,compatible,validSchedule,bellmanRows,bellman,limits,linear,tableau,ratios,pivot,solution,simplex,feasible,calculate,remember,upgrade,buyBuffet,groups,channels,improvements,incident,decision,buyImprovement,upgradeCount,won,filmType,adOptions,adLimits,adLinear,runWeek,budget,workHours,oldLedger,oldAds,oldDemand,oldAdRate,incidents,migrateIncidents,incidentDemand};
 }
 function feedback(E,state,owned,r){
  const cap=state.capacity,all=E.candidates(state,E.catalog(state).map(f=>f.id)),time=s=>`${s.start}:00`,money=n=>Math.round(n).toLocaleString("ru-RU")+" ₽",reviews=[],notes=[],shows=r.shows,played=new Set(shows.map(s=>s.id)),kinds=new Set();
@@ -196,7 +234,20 @@ function feedback(E,state,owned,r){
  notes.push(idle>=3?`Пока зал пустовал (${idle} ч), персонал всё равно был на смене.`:`Зал работал ${used} ч из 10.`);
  const unused=E.catalog(state).filter(f=>owned.includes(f.id)&&!shows.some(s=>s.film===f.id));
  if(unused.length)notes.push(`Оплачены лицензии на ${unused.map(f=>`«${f.name}»`).join(", ")}, но фильмов в афише не было.`);
- if(r.incident)notes.push(`${r.incident}: ${r.decision||"решение не принято"}. ${shows.some(s=>s.failed)?"Один показ пришлось отменить.":"Запланированные показы прошли без технических отмен."}`);
+ if(r.incident){
+ const id=E.incident(state)?.id,c=E.decision(state)?.id;
+ const details={
+ roadworks:c==="signs"?"У бокового входа установили указатели; проход остался доступен.":"Привычный вход был закрыт, посетителям приходилось искать обход.",
+ university:c==="campus"?"Студсовет включил вечерние сеансы в свою программу.":"Студсовет не размещал нашу афишу в своей программе.",
+ radio:c==="broadcast"?"Интервью о репертуаре вышло в эфир.":"В эфире местного радио нашей афиши не было.",
+ printer:c==="printdeal"?"Типография выставила счета за афиши и листовки по льготному тарифу.":"Печатные материалы заказывали по обычным тарифам.",
+ volunteers:c==="volunteer"?"Добровольцы помогли с рекламой, команда получила четыре дополнительных часа.":"Рекламные задачи выполняла штатная команда.",
+ fair:c==="fairbooth"?"На ярмарке работал наш стенд с афишей.":"Днём многие жители проводили время на ярмарке.",
+ blogger:c==="blogvisit"?"В городском сообществе вышел обзор кинотеатра.":"Обзора кинотеатра в городском сообществе не было.",
+ technical:shows.some(s=>s.failed)?"Один показ пришлось отменить.":"Технических отмен не было."
+ };
+ notes.push(r.incident+": "+(r.decision||"решение не принято")+". "+(details[id]||""));
+ }
  const totals=E.channels.map(c=>({name:c.name,cost:shows.flatMap(s=>s.orders||[]).filter(o=>o.channel===c.id).reduce((n,o)=>n+o.cost,0),extra:shows.flatMap(s=>s.orders||[]).filter(o=>o.channel===c.id).reduce((n,o)=>n+o.extra,0)})).filter(c=>c.cost>0);
  for(const c of totals)notes.push(`${c.name}: на размещение ушло ${money(c.cost)}, касса зафиксировала ${c.extra} новых зрителей.`);
  const adExtra=shows.reduce((n,s)=>n+s.extra,0),adNet=adExtra*E.perVisitor(state)-r.ads;
@@ -354,7 +405,7 @@ function feedback(E,state,owned,r){
  root.innerHTML=`<div class="section-title"><div><small>${state.free?"СВОБОДНАЯ ИГРА":"ИТОГ КАМПАНИИ"}</small><h2>${state.cash<0?"Кинотеатр закрылся":win?"Последний сеанс отменяется!":"Договор аренды не продлён"}</h2></div></div><p>${win?"Соседи снова ходят в кино. Кинотеатр заработал право продолжить работу.":"Арендодатель ждёт устойчивой кассы, доверия зрителей и обновлённого зала. Можно попробовать другую стратегию."}</p><div class="resources">${mini("Касса",fmt(state.cash)+" / "+fmt(E.TARGET))}${mini("Репутация",state.rep+" / "+E.REPTARGET)}${mini("Улучшения",`${E.upgradeCount(state)}/2`)}</div><div class="panel2"><h3>История кинотеатра</h3>${archive.slice(-12).map((r,i)=>`<p>Неделя ${Math.max(0,archive.length-12)+i+1}: ${r.shows.length} показов, ${r.attendance} зрителей, прибыль ${fmt(r.profit)}</p>`).join("")}</div><div class="small-row">${win&&state.cash>=0?btn("Продолжить в свободном режиме","free","primary"):""}${btn("Новая кампания","reset","quiet")}</div>`;
 }
  function save(){try{localStorage.setItem(saveKey,JSON.stringify({state,owned,selected,ads,phase,report,help,previous,showIndex,archive:archive.slice(-50),learnedDP,learnedLP}))}catch{}}
- function load(){try{const d=JSON.parse(localStorage.getItem(saveKey));if(!d||!d.state||!Number.isInteger(d.state.week)||d.state.week<1||d.phase<0||(d.phase>5&&d.phase!==7&&d.phase!==8)||!Array.isArray(d.archive))return false;({state,owned,selected,ads,phase,report,help,previous,archive,learnedDP,learnedLP}=d);showIndex=d.showIndex||0;state.observations=state.observations||[];state.estimates=state.estimates||{};help=state.week<=2&&help;dp=null;tab=null;enter=null;boost={};notice="";demo=null;lpMoves=0;render();return true}catch{return false}}
+ function load(){try{const d=JSON.parse(localStorage.getItem(saveKey));if(!d||!d.state||!Number.isInteger(d.state.week)||d.state.week<1||d.phase<0||(d.phase>5&&d.phase!==7&&d.phase!==8)||!Array.isArray(d.archive))return false;({state,owned,selected,ads,phase,report,help,previous,archive,learnedDP,learnedLP}=d);showIndex=d.showIndex||0;state=E.migrateIncidents(state,archive,phase);state.observations=state.observations||[];state.estimates=state.estimates||{};help=state.week<=2&&help;dp=null;tab=null;enter=null;boost={};notice="";demo=null;lpMoves=0;render();return true}catch{return false}}
  function menu(){let has=false;try{has=!!localStorage.getItem(saveKey)}catch{}root.innerHTML=`<div class="panel2"><small>РАЙОННЫЙ КИНОТЕАТР · 8 НЕДЕЛЬ ДО ЗАКРЫТИЯ</small><h2>Сможешь ли ты спасти «Последний сеанс»?</h2><p>Управляй афишей, распределяй рекламу, слушай зрителей и развивай кинотеатр. Первые две недели Анна поможет разобраться, затем решения за тобой. В новой кампании появились городские события, рекламные каналы и развитие зала.</p><div class="small-row">${btn("Начать новую кампанию","reset","primary")}${has?btn("Продолжить сохранённую игру","load","quiet"):""}</div></div>`}
  function handle(action){
   notice="";const [a,id,dir,delta]=action.split(":");
