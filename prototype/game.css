@@ -133,3 +133,8 @@ body[data-motion="reduced"] #sceneTransition{opacity:0!important}body[data-motio
 /* Do not leave a completed animation in control of the hover transform. */
 .cinema-game .scene-enter .film,.cinema-game .scene-enter .review,.cinema-game .scene-enter .decision-grid>.panel2{animation-fill-mode:backwards}
 .cinema-game .screen-failed .screen-line{background:linear-gradient(#514b51,#34313a);color:#e8dbd4;border-color:#81747d;box-shadow:none}
+
+/* Use the game's own +/- controls instead of native number spinners. */
+.stepper input[type="number"]{-webkit-appearance:textfield;-moz-appearance:textfield;appearance:textfield}
+.stepper input[type="number"]::-webkit-inner-spin-button,.stepper input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.retained-schedule{border-left:3px solid #d5ab72;margin:12px 0}.retained-schedule p{margin:5px 0}.retained-schedule small{letter-spacing:0;color:#e5c7a2}
