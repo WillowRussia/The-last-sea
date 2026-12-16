@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
-    Последний сеанс · 3.1
+    Последний сеанс · 3.2
   </title>
   <style>
     * {
@@ -208,6 +208,38 @@
         margin: 4px 0;
       }
     }
+    .slots {
+      display: flex;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .slots div {
+      flex: 1;
+      background: #30515a;
+      text-align: center;
+      padding: 8px;
+      border-radius: 6px;
+    }
+    h2 {
+      margin: 8px 0;
+      font-size: 21px;
+    }
+    [data-a='doors'],
+    [data-a='own'],
+    [data-a='runplan'] {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      font-weight: 700;
+    }
+    [data-a='learn'] {
+      border: 1px solid #ffcb6b;
+    }
+    @media (min-width: 950px) {
+      main:has(aside:not([hidden])) canvas {
+        width: calc(100% - 450px);
+      }
+    }
   </style>
   <header id="hud"></header>
   <main>
@@ -217,9 +249,10 @@
     <aside id="panel" hidden></aside>
   </main>
   <footer id="nav"></footer>
-  <script src="optimization.js?v=31"></script>
-  <script src="economy.js?v=31"></script>
-  <script src="engine.js?v=31"></script>
-  <script src="map.js?v=31"></script>
-  <script src="ui.js?v=31"></script>
+  <script src="optimization.js?v=32"></script>
+  <script src="economy.js?v=32"></script>
+  <script src="engine.js?v=32"></script>
+  <script src="map.js?v=32"></script>
+  <script src="guide.js?v=32"></script>
+  <script src="ui.js?v=32"></script>
 </html>

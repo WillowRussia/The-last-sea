@@ -19,15 +19,18 @@ let tab = -1,
   last = performance.now(),
   advance = clock(),
   storage = true
-const key = location.search.includes('test') ? 'cinema4-test' : 'cinema4'
+const params = new URLSearchParams(location.search)
+const training = params.has('learn')
+const key = training ? 'cinema4-practice' : params.has('test') ? 'cinema4-test' : 'cinema4'
 try {
-  const data = localStorage.getItem(key)
+  const data = training ? null : localStorage.getItem(key)
   if (data) {
     restore(data)
     speed = 0
-  } else fresh()
+  } else if (params.has('test')) fresh()
+  else welcome()
 } catch {
-  fresh()
+  welcome()
   storage = false
 }
 function save() {
@@ -109,7 +112,9 @@ function board() {
     title(i) +
     '</span>'
   return (
-    '<b>Завтра · ' +
+    '<b>Завтра, день ' +
+    d +
+    ' · ' +
     groups[crowd(d)] +
     '</b><br>' +
     events[eventAt(d)] +
@@ -134,7 +139,9 @@ function board() {
     btn('tab 2', '+ Прокат') +
     btn('clear', 'Снять всё') +
     (s.q ? btn('tab 3', title(s.q.i) + ' · охват +' + round(impact(s.q).reach)) : '') +
-    '<hr><b>Соберите часть дня</b><br>' +
+    '<p>Прогноз после аренды, без рекламы <b>' +
+    signed(sum(a) - rent(d)) +
+    ' ₽</b></p><hr><b>Сравнить варианты до выбранного часа</b><br>' +
     list(
       [...new Set(options.map((i) => films[i][2]))].sort((a, b) => a - b),
       (h) => btn('until ' + h, h + ':00', boundary === h),
@@ -387,6 +394,8 @@ function render() {
     ' мест</span><small>Цель 100 000 ₽ · ★60 · ремонт ' +
     s.up.length +
     '/2</small>'
+  if (s.lesson) return renderGuide()
+  anna.hidden = false
   anna.innerHTML =
     '<b>' +
     events[eventAt(s.day)] +
@@ -419,13 +428,16 @@ function render() {
                       ' · аренда ' +
                       rent(s.day + 1) +
                       ' ₽'))
+  if (!speed && !s.end)
+    anna.innerHTML = '<b>Ⅱ Пауза</b> · Настройте завтрашний день и нажмите «▶ Играть».<br>' + anna.innerHTML
   const navText =
     '<div>' +
     list([0, 0.5, 1, 2, 4, ...(key.endsWith('test') ? [40] : [])], (x) =>
-      btn('speed ' + x, x ? x + '×' : 'Ⅱ', speed === x),
+      btn('speed ' + x, x === 1 ? '▶ Играть' : x ? x + '×' : 'Ⅱ Пауза', speed === x),
     ) +
     '</div><div>' +
     list(tabs, (t, i) => btn('tab ' + i, t, i === tab)) +
+    (training ? btn('return', 'Моя партия') : btn('learn', 'Как играть?')) +
     '</div>'
   if (nav.dataset.v !== navText) {
     nav.innerHTML = nav.dataset.v = navText
@@ -462,10 +474,17 @@ function render() {
   }
 }
 document.onclick = (e) => {
-  if (!e.target.dataset.a) return
-  const [a, v] = e.target.dataset.a.split(' '),
+  const button = e.target.closest('button[data-a]')
+  if (!button) return
+  const [a, v] = button.dataset.a.split(' '),
     i = +v
   msg = ''
+  if (a === 'learn' || a === 'return') {
+    save()
+    location.href = a === 'learn' ? '?learn=1' : '?v=32'
+    return
+  }
+  if (s.lesson) return guideAction(a, i)
   if (a === 'zoom') scaleMap(i)
   if (a === 'tab') {
     reportDay = 0
@@ -473,8 +492,7 @@ document.onclick = (e) => {
   }
   if (a === 'close') return show(-1)
   if (a === 'new' && confirm('Начать заново? Текущая партия будет заменена.')) {
-    fresh()
-    speed = 1
+    welcome()
     boundary = 16
     reportDay = 0
     advance = clock()
@@ -551,6 +569,11 @@ document.onclick = (e) => {
   render()
 }
 document.onkeydown = (e) => {
+  if (s.lesson) {
+    if (e.code === 'Space' && !e.repeat && e.target === document.body)
+      guideAction(speed ? 'pause' : 'resume')
+    return
+  }
   if (e.key === 'Escape') show(-1)
   if (e.code === 'Space' && !e.repeat && !s.end && e.target.tagName !== 'SUMMARY') {
     e.preventDefault()
@@ -572,7 +595,17 @@ let update = 0,
 function frame(now) {
   const ended = s.end,
     d = s.day
-  if (!document.hidden) advance(Math.max(0, now - last), speed)
+  if (!document.hidden) {
+    const limit =
+      s.lesson === 'sales' ? 50 - s.tick : s.lesson === 'watch' ? (3 - s.day) * 400 - s.tick : Infinity
+    advance(Math.min(Math.max(0, now - last), (limit * 50) / (speed || 1)), speed)
+    if ((s.lesson === 'sales' && s.tick >= 50) || (s.lesson === 'watch' && s.day >= 3)) {
+      speed = 0
+      s.lesson = s.day === 3 ? 'result' : 'edit'
+      save()
+      render()
+    }
+  }
   last = now
   if (s.day !== d) msg = ''
   if (!ended && s.end) {
