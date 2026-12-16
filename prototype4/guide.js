@@ -1,3 +1,105 @@
+let blockedFilm = null
+function morningTimeline(part) {
+  const ticks = Array.from(
+    { length: 7 },
+    (_, k) => '<span style="left:' + (k * 100) / 6 + '%">' + (10 + k) + ':00</span>',
+  ).join('')
+  const rows = [[0], [1, 2]]
+    .map(
+      (row) =>
+        '<div class="lane">' +
+        row
+          .map((i) => {
+            const [, start, end] = films[i]
+            const selected = part.includes(i)
+            const conflicts = part.filter((j) => !compatible([i, j]) && i !== j)
+            const stripes = conflicts
+              .map((j) => {
+                const from = Math.max(start, films[j][1]),
+                  to = Math.min(end, films[j][2])
+                return (
+                  '<i style="left:' +
+                  ((from - start) * 100) / (end - start) +
+                  '%;width:' +
+                  ((to - from) * 100) / (end - start) +
+                  '%"></i>'
+                )
+              })
+              .join('')
+            const action = selected ? '−' : conflicts.length ? '×' : '+'
+            return (
+              '<button data-a="film ' +
+              i +
+              '" aria-pressed="' +
+              selected +
+              '" aria-label="' +
+              (selected ? 'Убрать ' : conflicts.length ? 'Почему пересечение · ' : 'Добавить ') +
+              label(i) +
+              '" class="' +
+              (selected ? 'chosen' : conflicts.length ? 'busy' : 'free') +
+              '" style="grid-column:' +
+              (start - 9) +
+              ' / ' +
+              (end - 9) +
+              '">' +
+              stripes +
+              '<span>' +
+              action +
+              ' ' +
+              title(i) +
+              ' · ' +
+              demand(i, 2) +
+              ' чел.</span></button>'
+            )
+          })
+          .join('') +
+        '</div>',
+    )
+    .join('')
+  let note = 'Один зал. Нажмите «+», чтобы добавить показ, или «−», чтобы снять.'
+  if (part.includes(0))
+    note = '«Орбита» занимает зал с 10:00 до 16:00. Чтобы поставить короткие фильмы, снимите её.'
+  else if (part.length === 2)
+    note =
+      'В 13:00 «Маяк» заканчивается и начинаются «Еноты». Они совместимы. «Орбита» заняла бы оба интервала.'
+  else if (part.length)
+    note =
+      'Штриховка показывает, где «Орбита» пересекается с фильмом «' +
+      title(part[0]) +
+      '». Остальные три часа свободны.'
+  if (blockedFilm !== null) {
+    const [, a, b] = films[blockedFilm]
+    const clashes = part.filter((j) => j !== blockedFilm && !compatible([j, blockedFilm]))
+    if (clashes.length)
+      note =
+        '«' +
+        title(blockedFilm) +
+        '» поставить нельзя. Зал уже занят · ' +
+        clashes
+          .sort((x, y) => films[x][1] - films[y][1])
+          .map(
+            (j) =>
+              '«' +
+              title(j) +
+              '» с ' +
+              Math.max(a, films[j][1]) +
+              ':00 до ' +
+              Math.min(b, films[j][2]) +
+              ':00',
+          )
+          .join(', ') +
+        '. Снимите занятые показы кнопкой «−».'
+  }
+  return (
+    '<div class="morning"><div class="ticks">' +
+    ticks +
+    '</div>' +
+    rows +
+    '</div><small>− В афише　 + Добавить　 × Пересечение</small><p role="status">' +
+    note +
+    '</p>'
+  )
+}
 // The first two days use the actual campaign, including sales and expenses.
 function welcome() {
   fresh()
@@ -22,48 +124,19 @@ function lessonView() {
   } else if (stage === 'edit') {
     const part = prefix(s.plan, 16),
       amount = sum(part)
-    const original = part.includes(0)
-    const help = original
-      ? 'Сейчас «Орбита» занимает все шесть часов. Нажмите на неё, чтобы освободить зал.'
-      : !part.length
-        ? 'Зал свободен. Добавьте фильм кнопкой «+».'
-        : part.length === 1
-          ? 'Осталось три свободных часа. Какой ещё фильм поместится?'
-          : 'Оба фильма поместились. Два показа стоят дороже, зато билетов можно продать больше.'
     body =
       '<h2>Завтра с 10 до 16</h2><p>Сегодня продано ' +
       s.sales +
       ' бил. × 50 ₽ − 140 ₽ за показ = ' +
       (s.cash - 5000) +
-      ' ₽. Попробуйте превысить прогноз «Орбиты» в 560 ₽.</p><p>' +
-      help +
-      '</p>' +
-      '<div class=slots>' +
-      [10, 13]
-        .map(
-          (h) =>
-            '<div>' + h + ':00 – ' + (h + 3) + ':00<br><b>' + (titleAt(h) || 'Свободно') + '</b></div>',
-        )
-        .join('') +
-      '</div>' +
-      list([0, 1, 2], (i) =>
-        btn(
-          'film ' + i,
-          (part.includes(i) ? '− Убрать · ' : '+ ') + label(i) + ' · ' + demand(i, 2) + ' чел.',
-          part.includes(i),
-          !part.includes(i) && !compatible([...part, i]),
-        ),
-      ) +
+      ' ₽. Попробуйте превысить прогноз «Орбиты» в 560 ₽.</p>' +
+      morningTimeline(part) +
       '<p>Прогноз за утро <b>' +
       amount +
       ' ₽ (' +
       signed(amount - 560) +
       ' ₽)</b><br><small>За каждый показ платим 140 ₽. Вечером остаётся «Дубль».</small></p>' +
       btn('runplan', 'Проверить мою афишу →', true, !part.length)
-    function titleAt(h) {
-      const id = part.find((i) => films[i][1] <= h && films[i][2] > h)
-      return id === undefined ? '' : title(id)
-    }
   } else if (stage === 'watch') {
     body =
       '<h2>Кинотеатр работает · 4×</h2><p>' +
@@ -106,8 +179,10 @@ function guideAction(a, i) {
     speed = 1
   }
   if (a === 'film' && s.lesson === 'edit' && [0, 1, 2].includes(i)) {
+    blockedFilm = null
     if (s.plan.includes(i)) s.plan = s.plan.filter((j) => j !== i)
     else if (compatible([...s.plan, i])) s.plan.push(i)
+    else blockedFilm = i
   }
   if (a === 'runplan' && s.lesson === 'edit' && prefix(s.plan, 16).length) {
     s.lesson = 'watch'
