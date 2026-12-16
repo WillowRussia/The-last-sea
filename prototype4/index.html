@@ -1,0 +1,13 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Последний сеанс · 3.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172b32;color:#fff4d8;font:15px/1.45 system-ui;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header,footer{padding:10px 2%;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+main{position:relative;flex:1;min-height:0;overflow:hidden;background:#9fc28d}canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+button{color:inherit;background:#30515a;border:0;border-radius:6px;font:inherit;padding:7px 10px;cursor:pointer;margin:2px}
+button:hover,.on{background:#ffcb6b;color:#142830}button:disabled{opacity:.55;cursor:default}
+strong,b,h3{color:#ffcb6b} h3{margin:4px 0 10px}p{margin:8px 0}aside,#anna,#zoom{position:absolute;background:#172b32f7;border-radius:12px;padding:13px;box-shadow:0 6px 20px #14283036}
+aside{right:12px;top:12px;width:min(410px,94%);max-height:calc(100% - 24px);overflow:auto}#anna{bottom:12px;left:12px;max-width:min(420px,90%);pointer-events:none}#zoom{top:12px;left:12px;padding:3px}hr{border:1px solid #38565b}small{color:#bee0d8}.track{position:relative;height:34px;background:#10232b}.track span{position:absolute;background:#418478;padding:5px;border-right:2px solid #172b32;overflow:hidden;white-space:nowrap}aside>button:first-child{float:right}meter{width:100%}
+@media(max-width:850px){body{font-size:12px}header,footer{padding:4px;gap:0}button{padding:5px}main:has(aside:not([hidden])) #anna{display:none}}
+</style>
+<header id=hud></header><main><canvas id=city></canvas><div id=zoom><button data-a="zoom -1">−</button><button data-a="zoom 1">+</button></div><div id=anna></div><aside id=panel hidden></aside></main><footer id=nav></footer>
+<script src=optimization.js></script><script src=economy.js></script><script src=engine.js></script><script src=map.js></script><script src=ui.js></script></html>

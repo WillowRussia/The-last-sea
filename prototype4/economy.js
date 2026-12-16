@@ -1,0 +1,31 @@
+const films=[
+ ['Орбита · фантастика',10,16,14],['Маяк · драма',10,13,10],['Еноты · семья',13,16,11],
+ ['Дубль · комедия',17,20,12],['Тень · триллер',19,23,14],['Пульс · боевик',20,23,10],
+ ['Лёд · спорт',15,19,16],['Сад · мелодрама',12,17,17],['Зенит · премьера',17,23,20]]
+const upgrades=[['Кресла +8',1800],['Буфет +9 ₽ за посещение',2400],['Проектор +1 зритель, защита от поломок',2200],['Звук +2 вечером',1400],['Фасад +1 зритель',1500],['Фойе +5 ₽ за гардероб',1700],['Команда +4 ч',900],['Новые щиты +3 зоны',700]]
+const events=['Обычная неделя','Каникулы · Еноты +6','Ливни · спрос −3','Фестиваль · спрос +3','Конкурент · спрос −2','Премьера · Зенит +7','Износ лампы · показ +90 ₽ без проектора','Скидка прокатчика 50%','Мода на триллеры · Тень +8','Аренда выросла на 180 ₽']
+const eventAt=d=>[0,1,2,3,4,5,6,7,8,9,2,5,3][Math.floor((d-1)/7)%13]
+const has=i=>+s.up.includes(i),cap=()=>18+8*has(0), fee=d=>140+(eventAt(d)===6&&!has(2)?90:0),rent=d=>d>=64?830:650
+const license=()=>eventAt(s.day)===7?250:500
+const catalog=()=>films.map((_,i)=>i).slice(0,6+Math.min(3,s.up.length+Math.floor(s.day/16)))
+const available=d=>catalog().filter(i=>s.until[i]>=d)
+function demand(i,d,price=s.price){
+ const [,h,,n]=films[i]
+ return Math.min(cap(),Math.max(0,n+[0,i===2?6:0,-3,3,-2,i===8?7:0,0,0,i===4?8:0,0][eventAt(d)]
+ +has(2)+has(4)+(h>=17?2*has(3):0)+Math.floor((s.rep-40)/15)-Math.round((price-50)*.36)))
+}
+const value=(i,d=s.day+1)=>demand(i,d)*(s.price+9*has(1)+5*has(5))-fee(d)
+function book(label,sum){
+ s.cash+=sum
+ s.log.push([s.day,s.tick,label,sum])
+}
+function buy(i){
+ if(!has(i)&&s.cash>=upgrades[i][1]){
+ book(upgrades[i][0],-upgrades[i][1]);s.up.push(i);s.q=null
+ }
+}
+function renew(i){
+ if(catalog().includes(i)&&s.cash>=license()&&!(s.until[i]>s.day+7)){
+ book('Прокат '+films[i][0],-license());s.until[i]=Math.max(s.day,s.until[i]||0)+7
+ }
+}
