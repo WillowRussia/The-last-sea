@@ -154,11 +154,20 @@ function cinemaBlock(i, j, n, night) {
   tag(x, y - h + 5, n === 1 ? '★ ПОСЛЕДНИЙ СЕАНС' : 'ЗАЛ ' + n, 0, '#883533')
   targets.push([x, y, 82, 0])
 }
+// Only the cinema, its neighbours and a single outer row of blocks.
+const district = []
+for (let i = -2; i <= 2; i++)
+  for (let j = -2; j <= 2; j++) district.push([i, j, ...point(i, j)])
+district.sort((a, b) => a[3] - b[3])
+const paths = [
+  [-2, 0], [-1, -1], [0, -1], [1, -1], [-1, 1], [0, 0],
+  [1, 0], [0, 1], [-1, 0], [0, -2], [1, 1], [-2, 1],
+]
 // In grid coordinates the sidewalk lies between 80/264 and 100/264
 // from the block centre. Each straight leg keeps one coordinate on it.
 const curb = 0.35
 function streetWalker(k, t) {
-  const i = (k % 7) - 3, j = (Math.floor(k / 7) % 7) - 3
+  const [i, j] = paths[k]
   const w = 2 * curb + (k % 3 === 0 ? 1 : 0)
   const h = 2 * curb + (k % 3 === 1 ? 1 : 0)
   const loop = 2 * (w + h)
@@ -181,7 +190,7 @@ function audiencePosition(room, home, u) {
 
 function streetTraffic(t) {
   const actors = []
-  for (let k = 0; k < 54; k++) {
+  for (let k = 0; k < paths.length; k++) {
     actors.push([...streetWalker(k, t + (s.day - 1) * 400), ['#a23238', '#275374', '#f2c33e'][k % 3], 1])
   }
   for (const p of s.people) {
@@ -197,43 +206,58 @@ function streetTraffic(t) {
   }
   return actors.sort((a, b) => a[1] - b[1])
 }
+let lastMap, lastState
 function draw(alpha) {
   const W = city.clientWidth,
     H = city.clientHeight,
     r = devicePixelRatio
-  if (city.width !== Math.round(W * r) || city.height !== Math.round(H * r)) {
-    city.width = W * r
-    city.height = H * r
-  }
-  const z = Math.max(0.56, Math.min(W / 1110, H / 575)) * zoomLevel
+  if (!W || !H) return
+  const w = Math.round(W * r), h = Math.round(H * r)
+  const z = Math.max(0.52, Math.min(W / 900, H / 500)) * zoomLevel
+  const limitX = Math.min(350 * z, Math.max(0, 690 * z - W / 2))
+  const limitY = Math.min(175 * z, Math.max(0, 355 * z - H / 2))
+  dx = Math.max(-limitX, Math.min(limitX, dx))
+  dy = Math.max(-limitY, Math.min(limitY, dy))
+  const t = s.tick + alpha, night = t > 275
+  // The simulation advances in discrete ticks. Reuse the canvas on idle frames.
+  const key = [W, H, r, dx, dy, z, t, s.day, s.flash, s.up, s.openings].join('|')
+  if (city.width !== w || city.height !== h) {
+    city.width = w
+    city.height = h
+  } else if (lastState === s && lastMap === key) return
+  lastState = s
+  lastMap = key
   c.setTransform(r * z, 0, 0, r * z, r * (W / 2 + dx), r * (H / 2 + dy + 14))
   targets = []
-  const t = s.tick + alpha,
-    night = t > 275
-  rect(-5000, -5000, 10000, 10000, '#65797c')
-  const lots = []
-  for (let i = -9; i <= 9; i++)
-    for (let j = -9; j <= 9; j++) {
-      const [x, y] = point(i, j)
-      if (Math.abs(x + dx / z) > W / z / 2 + 180 || Math.abs(y + dy / z) > H / z / 2 + 200) continue
-      lots.push([i, j, x, y])
-      tile(i, j, 102, 52, 0, '#b5ae93')
-      tile(i, j, 100, 51, 0, '#ecddbe')
-      tile(i, j, 80, 41, 0, (i + j) % 2 ? '#a6c587' : '#95b87a')
-      for (let side of [-1, 1])
-        for (let k = 0; k < 5; k++)
-          poly(
-            '#ede5ceaa',
-            [x + side * (17 + k * 19), y + 59 - k * 10],
-            [x + side * (25 + k * 19), y + 55 - k * 10],
-            [x + side * (25 + k * 19), y + 57 - k * 10],
-            [x + side * (17 + k * 19), y + 61 - k * 10],
-          )
-    }
-  for (let k = 0; k < 22; k++) {
-    const a = ((t / 50 + k * 0.823) % 8) - 4,
-      b = (k % 6) - 2.5
-    car(...(k % 2 ? point(a, b) : point(b, a)), k % 2 ? 1 : -1, k)
+  const visible = (x, y, padX, padY) =>
+    Math.abs(x * z + dx) <= W / 2 + padX * z && Math.abs(y * z + dy + 14) <= H / 2 + padY * z
+  rect(-5000, -5000, 10000, 10000, '#42818a')
+  tile(0, 0, 720, 371, -6, '#32626b')
+  tile(0, 0, 708, 365, 0, '#e3d6b7')
+  tile(0, 0, 692, 357, 0, '#65797c')
+  const lots = district.filter(([, , x, y]) => visible(x, y, 112, 145))
+  for (const [i, j, x, y] of lots) {
+    tile(i, j, 102, 52, 0, '#b5ae93')
+    tile(i, j, 100, 51, 0, '#ecddbe')
+    tile(i, j, 80, 41, 0, (i + j) % 2 ? '#a6c587' : '#95b87a')
+    for (let side of [-1, 1])
+      for (let k = 0; k < 5; k++)
+        poly(
+          '#ede5ceaa',
+          [x + side * (17 + k * 19), y + 59 - k * 10],
+          [x + side * (25 + k * 19), y + 55 - k * 10],
+          [x + side * (25 + k * 19), y + 57 - k * 10],
+          [x + side * (17 + k * 19), y + 61 - k * 10],
+        )
+  }
+  // Cars follow two closed circuits on the local streets.
+  for (let k = 0; k < 6; k++) {
+    const radius = k < 4 ? 1.5 : 0.5
+    const u = ((t + (s.day - 1) * 400) / (50 * radius) + k * 2 + 0.3) % 8
+    const a = radius * (Math.min(2, u, Math.max(0, 6 - u)) - 1)
+    const b = radius * (Math.min(2, Math.max(0, u - 2), 8 - u) - 1)
+    const [x, y] = point(a, b)
+    if (visible(x, y, 20, 20)) car(x, y, Math.floor(u / 2) % 2 ? -1 : 1, k)
   }
   // Paint pedestrians behind each row before its buildings occlude them.
   const walkers = streetTraffic(t)
@@ -241,12 +265,13 @@ function draw(alpha) {
   function paintUntil(depth) {
     while (next < walkers.length && walkers[next][1] <= depth) {
       const [x, y, color, opacity] = walkers[next++]
+      if (!visible(x, y, 6, 20)) continue
       c.globalAlpha = opacity
       person(x, y, color)
     }
     c.globalAlpha = 1
   }
-  for (const [i, j, x, y] of lots.sort((a, b) => a[3] - b[3])) {
+  for (const [i, j, x, y] of lots) {
     paintUntil(y)
     const seed = Math.abs(13 * i + 7 * j)
     if (i === 0 && j === 0) cinemaBlock(0, 0, 1, night)
@@ -324,6 +349,6 @@ city.onpointerup = (e) => {
   drag = null
 }
 function scaleMap(n) {
-  zoomLevel = Math.max(0.65, Math.min(2.4, zoomLevel + n * 0.15))
+  zoomLevel = Math.max(0.8, Math.min(2.4, zoomLevel + n * 0.15))
 }
 city.onwheel = (e) => scaleMap(-Math.sign(e.deltaY))
