@@ -8,7 +8,7 @@
 
 Илья Анатольевич Востров отвечал за интерфейс и афишу, Матвей Андреевич Титор за рекламу и экономику. Оба участника проверяли расчёты и тестировали игру.
 
-В [демонстрации на слайде 8](https://willowrussia.github.io/The-last-sea/presentation/#8) можно переключать четыре независимых сценария. При переключении выбранный сценарий начинается заново. [Сравнение стратегий на слайде 11](https://willowrussia.github.io/The-last-sea/presentation/#11) показывает результаты 70 автоматических партий.
+На обложке [презентации](https://willowrussia.github.io/The-last-sea/presentation/) показано строительство второго зала. Игровые сценарии доступны прямо на слайдах. [Обучение](https://willowrussia.github.io/The-last-sea/presentation/#3), [реклама](https://willowrussia.github.io/The-last-sea/presentation/#9), [строительство](https://willowrussia.github.io/The-last-sea/presentation/#11) и [три зала](https://willowrussia.github.io/The-last-sea/presentation/#12) открываются отдельно от основной партии. При переключении сценарий начинается заново. [Сравнение стратегий](https://willowrussia.github.io/The-last-sea/presentation/#15) показывает результаты 70 автоматических партий.
 
 ## Локальный запуск
 
