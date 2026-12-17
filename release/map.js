@@ -154,6 +154,49 @@ function cinemaBlock(i, j, n, night) {
   tag(x, y - h + 5, n === 1 ? '★ ПОСЛЕДНИЙ СЕАНС' : 'ЗАЛ ' + n, 0, '#883533')
   targets.push([x, y, 82, 0])
 }
+// In grid coordinates the sidewalk lies between 80/264 and 100/264
+// from the block centre. Each straight leg keeps one coordinate on it.
+const curb = 0.35
+function streetWalker(k, t) {
+  const i = (k % 7) - 3, j = (Math.floor(k / 7) % 7) - 3
+  const w = 2 * curb + (k % 3 === 0 ? 1 : 0)
+  const h = 2 * curb + (k % 3 === 1 ? 1 : 0)
+  const loop = 2 * (w + h)
+  const d = (k * 1.173 + t / (58 + k % 9)) % loop
+  const u = k % 2 ? d : loop - d
+  const a = Math.min(w, u, Math.max(0, 2 * w + h - u))
+  const b = Math.min(h, Math.max(0, u - w), loop - u)
+  return point(i - curb + a, j - curb + b)
+}
+
+function audiencePosition(room, home, u) {
+  const i = room === 2 ? -1 : 0, j = room === 3 ? -1 : 0
+  const door = (room === 1 ? 85 : 63) * 0.51 / 136
+  // Short forecourt, then follow either of the two front sidewalks.
+  const approach = Math.min(1, u * 10)
+  const edge = door + (curb - door) * approach
+  const offset = Math.max(0, (u - 0.1) / 0.9) * (home < 2 ? 1 : 1.7)
+  return point(i + edge - (home % 2 ? offset : 0), j + edge - (home % 2 ? 0 : offset))
+}
+
+function streetTraffic(t) {
+  const actors = []
+  for (let k = 0; k < 54; k++) {
+    actors.push([...streetWalker(k, t + (s.day - 1) * 400), ['#a23238', '#275374', '#f2c33e'][k % 3], 1])
+  }
+  for (const p of s.people) {
+    if (p.state === 'inside') continue
+    const f = s.shows[p.k]
+    const left = p.state === 'left' || p.state === 'full'
+    const exit = p.state === 'full' ? p.arrival : f.b + (p.j % 12)
+    const u = left ? (t - exit) / 30 : (p.arrival - t) / 19
+    if (u >= 0 && u <= 1) {
+      actors.push([...audiencePosition(f.room, p.home, u), left ? '#705778' : '#de4428',
+        Math.min(1, (1 - u) * 8, u * 16)])
+    }
+  }
+  return actors.sort((a, b) => a[1] - b[1])
+}
 function draw(alpha) {
   const W = city.clientWidth,
     H = city.clientHeight,
@@ -192,7 +235,19 @@ function draw(alpha) {
       b = (k % 6) - 2.5
     car(...(k % 2 ? point(a, b) : point(b, a)), k % 2 ? 1 : -1, k)
   }
+  // Paint pedestrians behind each row before its buildings occlude them.
+  const walkers = streetTraffic(t)
+  let next = 0
+  function paintUntil(depth) {
+    while (next < walkers.length && walkers[next][1] <= depth) {
+      const [x, y, color, opacity] = walkers[next++]
+      c.globalAlpha = opacity
+      person(x, y, color)
+    }
+    c.globalAlpha = 1
+  }
   for (const [i, j, x, y] of lots.sort((a, b) => a[3] - b[3])) {
+    paintUntil(y)
     const seed = Math.abs(13 * i + 7 * j)
     if (i === 0 && j === 0) cinemaBlock(0, 0, 1, night)
     else if (i === -1 && j === 0) cinemaBlock(i, j, 2, night)
@@ -238,22 +293,7 @@ function draw(alpha) {
       disc(x + 62, y - 16, 4, '#fff1ad')
     }
   }
-  for (let k = 0; k < 54; k++) {
-    const phase = (t / 100 + k * 0.619) % 4,
-      a = Math.floor(phase) - 2 + Math.min(1, (phase % 1) * 1.25),
-      b = (k % 4) - 1.5 + Math.max(0, (phase % 1) - 0.8) * 2.5
-    person(...(k % 2 ? point(a, b) : point(b, -a)), ['#a23238', '#275374', '#f2c33e'][k % 3])
-  }
-  for (const p of s.people) {
-    const f = s.shows[p.k],
-      left = p.state === 'left' || p.state === 'full',
-      u = left ? (t - (p.state === 'full' ? p.arrival : f.b)) / 30 : (p.arrival - t) / 19
-    if (u >= 0 && u <= 1 && p.state !== 'inside') {
-      const a = 0.5 + Math.min(1, u * 1.25) * (p.home < 2 ? 1 : -1),
-        b = 0.5 + (p.j % 4) * 0.03 - Math.max(0, u - 0.8) * 2.5
-      person(...(p.home % 2 ? point(a, b) : point(b, a)), left ? '#705778' : '#de4428')
-    }
-  }
+  paintUntil(Infinity)
   if (night) rect(-5000, -5000, 10000, 10000, 'rgba(22,31,74,' + Math.min(0.31, (t - 275) / 140) + ')')
   if (s.flash && t - s.flash < 10)
     tag(10, 75, '+' + s.shows.find((f) => f.tickets.length)?.price + ' ₽', 0, '#18714f')
