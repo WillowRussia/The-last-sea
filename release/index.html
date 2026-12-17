@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
-    Последний сеанс · Шаг 3 · 0.1
+    Последний сеанс · Шаг 3 · 0.2
   </title>
   <style>
     * {
@@ -309,19 +309,65 @@
     aside .cards button {
       font-size: 12px;
     }
+    #anna {
+      pointer-events: auto;
+      font-size: 13px;
+      max-width: min(310px, 86%);
+    }
+    #anna button {
+      padding: 4px 7px;
+    }
+    .tip {
+      background: #234850;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border-left: 3px solid #ffcb6b;
+    }
+    footer {
+      font-size: 14px;
+      padding: 7px 1%;
+    }
+    footer button {
+      padding: 6px 8px;
+    }
+    #panel {
+      z-index: 3;
+    }
+    #zoom {
+      z-index: 2;
+    }
+    #panel button[data-a='build']:enabled {
+      background: #ffcb6b;
+      color: #172b32;
+    }
+    @media (max-width: 1100px) {
+      main:has(aside:not([hidden])) #anna {
+        display: none;
+      }
+      footer {
+        font-size: 12px;
+      }
+      footer button {
+        padding: 5px;
+      }
+    }
   </style>
   <header id="hud"></header>
   <main>
     <canvas id="city"></canvas>
-    <div id="zoom"><button data-a="zoom -1">−</button><button data-a="zoom 1">+</button></div>
+    <div id="zoom">
+      <button data-a="zoom -1">−</button><button data-a="zoom 1">+</button
+      ><button data-a="sound">♫ Выкл</button>
+    </div>
     <div id="anna"></div>
     <aside id="panel" hidden></aside>
   </main>
   <footer id="nav"></footer>
-  <script src="optimization.js?v=401"></script>
-  <script src="economy.js?v=401"></script>
-  <script src="engine.js?v=401"></script>
-  <script src="map.js?v=401"></script>
-  <script src="guide.js?v=401"></script>
-  <script src="ui.js?v=401"></script>
+  <script src="optimization.js?v=402"></script>
+  <script src="economy.js?v=402"></script>
+  <script src="engine.js?v=402"></script>
+  <script src="map.js?v=402"></script>
+  <script src="guide.js?v=402"></script>
+  <script src="studio.js?v=402"></script>
+  <script src="ui.js?v=402"></script>
 </html>

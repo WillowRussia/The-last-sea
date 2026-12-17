@@ -1,4 +1,4 @@
-const tabs = ['Кинотеатр', 'Афиша', 'Лицензии', 'Реклама', 'Развитие', 'Отчёты', 'Район']
+const tabs = ['Кинотеатр', 'Афиша', 'Лицензии', 'Реклама', 'Развитие', 'Отчёты', 'Район', 'Задания']
 const btn = (a, t, on = false, off = false) =>
   '<button data-a="' +
   a +
@@ -21,7 +21,7 @@ let tab = -1,
   storage = true
 const params = new URLSearchParams(location.search)
 const training = params.has('learn')
-const demo = [15, 31, 61].includes(+params.get('demo')) ? +params.get('demo') : 0
+const demo = [15, 30, 31, 61].includes(+params.get('demo')) ? +params.get('demo') : 0
 const key = demo
   ? 'release-demo-' + demo
   : training
@@ -33,20 +33,23 @@ try {
   const data = training || demo ? null : localStorage.getItem(key)
   if (demo) {
     fresh()
-    s.day = demo - 1
+    s.openings = [1, 31, 61].filter((x) => x <= demo)
+    s.day = demo === 30 ? 30 : demo - 1
     s.cash = 20000
     s.until = films.map(() => demo + 5)
     openDay()
     speed = 0
-    tab = 1
+    tab = demo === 30 ? 4 : 1
     s.saved = [
       { h: 16, ids: [1, 2] },
       { h: 16, ids: [0] },
     ]
     msg =
-      demo === 15
-        ? 'Сравните утро до 16:00. В рекламе выберите «Орбиту», увеличьте сети и вернитесь к афише.'
-        : 'Добавьте пересекающиеся показы. Игра распределит их по залам.'
+      demo === 30
+        ? 'У вас 20 000 ₽. Постройте зал, добавьте одновременный сеанс в афишу и нажмите «Играть».'
+        : demo === 15
+          ? 'Сравните утро до 16:00. В рекламе выберите «Орбиту», увеличьте сети и вернитесь к афише.'
+          : 'Добавьте пересекающиеся показы. Игра распределит их по залам.'
   } else if (data) {
     restore(data)
     speed = 0
@@ -64,6 +67,14 @@ function save() {
   }
 }
 function show(i) {
+  if (!s.lesson) {
+    if (i === 5 && s.reports.length) s.actions.report = true
+    if (i === 6) s.actions.area = true
+    if (i >= 0 && i !== tab && !s.end && !s.actions['tab' + i]) {
+      s.actions['tab' + i] = true
+      speed = 0
+    }
+  }
   tab = i
   msg = ''
   panel.scrollTop = 0
@@ -72,7 +83,7 @@ function show(i) {
 const queue = () => s.people.filter((p) => p.state === 'queue').length
 function cinema() {
   return (
-    'День 31 · второй зал и листовки. День 61 · третий зал и радио. Каждый новый зал добавляет 850 ₽ аренды в день.<p>Очередь ' +
+    'Строительство доступно в «Развитии» с 30-го и 60-го дня. Каждый новый зал добавляет 1 500 ₽ аренды в день.<p>Очередь ' +
     queue() +
     ' · вышли после фильма ' +
     s.visits +
@@ -241,7 +252,7 @@ function ads() {
   const q = s.q
   let html =
     'Каналов завтра: ' +
-    (1 + halls(s.day + 1)) +
+    (1 + season(s.day + 1)) +
     '. Выберите показ. При смене цели или цены заказ сбросится.<p>' +
     list(s.plan, (i) =>
       btn('target ' + i, label(i) + ' · свободно ' + (cap() - demand(i, s.day + 1)), q?.i === i),
@@ -436,6 +447,7 @@ function render() {
     s.up.length +
     '/2</small>'
   if (s.lesson) return renderGuide()
+  checkAwards()
   anna.hidden = false
   anna.innerHTML =
     '<b>' +
@@ -472,6 +484,7 @@ function render() {
                       ' ₽'))
   if (!speed && !s.end)
     anna.innerHTML = '<b>Ⅱ Пауза</b> · Настройте завтрашний день и нажмите «▶ Играть».<br>' + anna.innerHTML
+  anna.innerHTML += coach()
   const navText =
     '<div>' +
     list([0, 0.5, 1, 2, 4, ...(key.endsWith('test') ? [40] : [])], (x) =>
@@ -491,6 +504,7 @@ function render() {
     '<h3>' +
     tabs[tab] +
     '</h3>' +
+    instruction(tab) +
     (msg ? '<p><b>' + msg + '</b></p>' : '') +
     [
       cinema,
@@ -498,6 +512,7 @@ function render() {
       licenses,
       ads,
       () =>
+        expansion() +
         'Зал изменится завтра. Услуги доступны сразу.' +
         list(
           upgrades,
@@ -508,6 +523,7 @@ function render() {
         ),
       reports,
       area,
+      tasks,
     ][tab]()
   if (panel.dataset.v !== content) {
     const detail = [...panel.querySelectorAll('details')].map((d) => d.open)
@@ -526,6 +542,7 @@ document.onclick = (e) => {
     location.href = a === 'learn' ? '?learn=1' : '?v=32'
     return
   }
+  if (a === 'sound') return toggleAudio(button)
   if (s.lesson) return guideAction(a, i)
   if (a === 'zoom') scaleMap(i)
   if (a === 'tab') {
@@ -534,6 +551,8 @@ document.onclick = (e) => {
   }
   if (a === 'close') return show(-1)
   if (a === 'new' && confirm('Начать заново? Текущая партия будет заменена.')) {
+    lastSale = 0
+    untilTime = 0
     welcome()
     boundary = 16
     reportDay = 0
@@ -552,16 +571,24 @@ document.onclick = (e) => {
     speed = i
   }
   if (a === 'price' && s.price !== i) {
+    s.actions.price = true
     s.price = i
     if (s.q) msg = 'Цена изменилась. Рекламный заказ снят.'
     s.q = null
   }
+  if (a === 'build' && construct()) {
+    msg =
+      'Зал оплачен. Откройте афишу, добавьте параллельный показ и запустите время.' + btn('tab 1', 'К афише')
+    chime([196, 294, 392, 587], 0.07, 0.23, 0.13)
+  }
   if (a === 'buy') {
     if (s.q) msg = 'Условия изменились. Обновите рекламный заказ.'
     buy(i)
+    chime([196, 294, 392])
   }
   if (a === 'renew') {
     renew(i)
+    s.actions.renew = true
     msg = 'Права на «' + title(i) + '» до дня ' + s.until[i] + '. Добавьте показ в афишу.'
   }
   if (a === 'until') boundary = i
@@ -573,7 +600,7 @@ document.onclick = (e) => {
       )
     )
       s.saved.unshift({ h: boundary, ids: part })
-    msg = ''
+    msg = 'Сохранено. Теперь можно заменить эту часть, не меняя вечер.'
   }
   if (a === 'wipe') s.plan = s.plan.filter((j) => films[j][2] > boundary)
   if (a === 'drop') s.saved.splice(i, 1)
@@ -590,7 +617,10 @@ document.onclick = (e) => {
     else if (compatible([...s.plan, i])) s.plan.push(i)
     else msg = 'Все залы заняты в этот интервал. Снимите пересекающийся показ.'
   }
-  if (a === 'target' && s.q?.i !== i) s.q = quote(i)
+  if (a === 'target' && s.q?.i !== i) {
+    s.q = quote(i)
+    msg = 'Сравните отклик и затраты. Выберите канал со стрелкой ↑. Заказ спишется завтра.'
+  }
   if (s.q && (a === 'cancel' || !s.plan.includes(s.q.i))) {
     s.q = null
     msg = 'Рекламный заказ снят.'
@@ -598,6 +628,9 @@ document.onclick = (e) => {
   if (a === 'pivot' && s.moves < 4 && s.q) {
     const next = move(s.q, i)
     if (next) {
+      next.turns = (s.q.turns || 0) + 1
+      s.actions.pivot = true
+      if (next.turns >= 2) s.actions.exchange = true
       s.q = next
       s.moves++
       const limits = amounts(next)
@@ -648,14 +681,23 @@ function frame(now) {
     }
   }
   last = now
-  if (s.day !== d) msg = ''
+  soundtrack(now)
+  if (s.day !== d && !s.lesson && !demo && !s.end && !s.plan.length && !s.actions.empty) {
+    s.actions.empty = true
+    speed = 0
+    show(2)
+    msg = 'Завтра нет сеансов. Продлите права и добавьте показы в афишу.'
+    render()
+  }
+  if (s.day !== d) {
+    if (s.plan.length) msg = ''
+    if (s.day % 3 === 1) chime([392, 523])
+  }
   if (s.day !== d && [30, 60].includes(s.day)) {
     speed = 0
-    show(1)
-    msg =
-      'Завтра откроется зал №' +
-      halls(s.day + 1) +
-      '. Аренда вырастет на 850 ₽. Добавьте параллельные показы и проверьте новые каналы рекламы.'
+    show(4)
+    msg = 'Можно построить дополнительный зал. Новые фильмы и каналы доступны даже без строительства.'
+    render()
     save()
   }
   if (!ended && s.end) {

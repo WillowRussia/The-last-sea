@@ -45,6 +45,115 @@ function person(x, y, color) {
   c.arc(x, y - 13, 3.8, 0, 7)
   c.fill()
 }
+function rect(x, y, w, h, color) {
+  c.fillStyle = color
+  c.fillRect(x, y, w, h)
+}
+function disc(x, y, r, color) {
+  c.fillStyle = color
+  c.beginPath()
+  c.arc(x, y, r, 0, Math.PI * 2)
+  c.fill()
+}
+function tree(x, y, size = 1) {
+  c.save()
+  c.translate(x, y)
+  c.scale(size, size)
+  disc(6, 0, 11, '#315a4040')
+  rect(-2, -24, 5, 25, '#835641')
+  disc(0, -24, 14, '#22584b')
+  disc(-3, -29, 12, '#398668')
+  disc(-6, -33, 8, '#75ae66')
+  c.restore()
+}
+function car(x, y, flip, k) {
+  c.save()
+  c.translate(x, y)
+  c.scale(flip, 1)
+  c.rotate(0.475)
+  rect(-14, -4, 30, 12, '#24384569')
+  rect(-11, -7, 4, 15, '#152c38')
+  rect(7, -7, 4, 15, '#152c38')
+  rect(-14, -6, 28, 12, ['#fcaa47', '#ebebcf', '#278b9b', '#bf5041'][k % 4])
+  rect(-8, -6, 15, 10, '#203c48')
+  rect(-6, -7, 9, 10, '#e1e4ce')
+  rect(12, -5, 2, 3, '#fff5b0')
+  rect(12, 2, 2, 3, '#fff5b0')
+  c.restore()
+}
+function windows(x, y, h, w, N, night) {
+  for (const side of [-1, 1]) {
+    c.save()
+    c.transform(side, -0.51, 0, 1, x, y + w * 0.51)
+    for (let row = 0; row < N; row++)
+      for (let j = 7; j < w - 8; j += 15) {
+        const top = 7 - h + row * 18
+        rect(j, top, 10, 12, '#ecdbba')
+        rect(j + 1, top + 1, 8, 9, night && (row + j + x) % 3 ? '#ffe89a' : '#335361')
+        rect(j + 2, top + 1, 2, 8, '#ffffff50')
+      }
+    c.restore()
+  }
+}
+function cinemaBlock(i, j, n, night) {
+  const [x, y] = point(i, j),
+    w = n === 1 ? 85 : 63,
+    h = n === 1 ? 70 : 51
+  const active = n <= halls(s.day),
+    pending = !active && n <= s.openings.length
+  if (!active) {
+    tile(i, j, 77, 40, 0, pending ? '#bd9868' : '#78ad77')
+    if (pending) {
+      for (let k = -2; k <= 2; k++) rect(x + 19 * k, y - 30, 4, 42, '#eab843')
+      rect(x - 43, y - 27, 89, 6, '#ad5840')
+    } else {
+      tree(x - 38, y, 0.87)
+      tree(x + 34, y + 4, 0.72)
+    }
+    tag(x, y - 32, pending ? 'Зал ' + n + ' · завтра' : '+ Зал ' + n, 4, '#305952')
+    return
+  }
+  tile(i + 0.055, j, 94, 48, 0, '#27434644')
+  box(i, j, w, w * 0.51, h, has(4) ? '#e5b34a' : '#bf5043', '#ffe8ab')
+  windows(x, y, h, w, n === 1 ? 3 : 2, night)
+  tile(i, j, w - 9, (w - 9) * 0.51, h + 2, '#954b43')
+  c.save()
+  c.translate(x, y)
+  if (has(0)) for (let k = -2; k <= 2; k++) rect(k * 10, -h - 12, 7, 9, '#ffb651')
+  if (has(2)) {
+    rect(-14, -h - 32, 28, 16, '#f9d597')
+    disc(-8, -h - 34, 7, '#253541')
+    disc(7, -h - 34, 7, '#253541')
+    poly('#fff1b455', [14, -h - 29], [56, -h - 49], [56, -h - 20], [14, -h - 19])
+  }
+  if (has(3))
+    for (const m of [-1, 1]) {
+      rect(m * 51 - 6, -30, 12, 24, '#1c3038')
+      disc(m * 51, -14, 5, '#708080')
+      disc(m * 51, -25, 3, '#708080')
+    }
+  const b = w * 0.51
+  rect(-20, b - 33, 40, 28, '#462f36')
+  for (let m = -1; m <= 1; m++) rect(m * 12 - 5, b - 30, 10, 22, night ? '#ffcd68' : '#3e6771')
+  if (has(5)) {
+    rect(-35, b - 28, 70, 21, '#b3e4d7b0')
+    rect(-36, b - 30, 72, 4, '#ffe9a8')
+  }
+  rect(-30, b - 39, 60, 10, '#742b32')
+  for (let k = -25; k <= 25; k += 5) disc(k, b - 34, 1.9, '#ffeb9c')
+  if (has(1)) {
+    rect(-62, 0, 27, 22, '#ffdd8e')
+    for (let k = 0; k < 6; k++) rect(-64 + 5 * k, -5, 5, 9, k % 2 ? '#e34236' : '#fff4cb')
+    disc(-49, -10, 7, '#fff7ce')
+  }
+  if (has(6)) {
+    rect(29, -h - 36, 3, 33, '#243d49')
+    poly('#48c6bc', [32, -h - 35], [56, -h - 28], [32, -h - 21])
+  }
+  c.restore()
+  tag(x, y - h + 5, n === 1 ? '★ ПОСЛЕДНИЙ СЕАНС' : 'ЗАЛ ' + n, 0, '#883533')
+  targets.push([x, y, 82, 0])
+}
 function draw(alpha) {
   const W = city.clientWidth,
     H = city.clientHeight,
@@ -53,55 +162,82 @@ function draw(alpha) {
     city.width = W * r
     city.height = H * r
   }
-  const z = Math.max(0.56, Math.min(W / 1090, H / 575)) * zoomLevel
-  c.setTransform(r * z, 0, 0, r * z, r * (W / 2 + dx), r * (H / 2 + dy + 16))
+  const z = Math.max(0.56, Math.min(W / 1110, H / 575)) * zoomLevel
+  c.setTransform(r * z, 0, 0, r * z, r * (W / 2 + dx), r * (H / 2 + dy + 14))
   targets = []
-  c.fillStyle = '#98bf87'
-  c.fillRect(-5000, -5000, 10000, 10000)
-  for (let i = -6; i <= 6; i++)
-    for (let j = -6; j <= 6; j++) {
-      tile(i, j, 133, 69, 0, '#dfd4b8')
-      tile(i, j, 114, 59, 0, '#7c8987')
-      tile(i, j, 87, 45, 0, '#dcd3b9')
-      tile(i, j, 78, 40, 0, (i + j) % 2 ? '#a1c782' : '#93bb78')
-    }
-  const t = s.tick + alpha
-  for (let i = -4; i <= 4; i++)
-    for (let j = -4; j <= 4; j++) {
+  const t = s.tick + alpha,
+    night = t > 275
+  rect(-5000, -5000, 10000, 10000, '#65797c')
+  const lots = []
+  for (let i = -9; i <= 9; i++)
+    for (let j = -9; j <= 9; j++) {
       const [x, y] = point(i, j)
-      if (!i && !j) {
-        box(0, 0, 85, 44, 74, '#c4513d', '#ffe4a0')
-        box(0, 0, 66, 34, 84, '#e58a53', '#ffd280')
-        for (let k = 0; k < 4; k++) {
-          c.fillStyle = '#243e48'
-          c.fillRect(x + 6 + k * 17, y + 14 - k * 9, 13, 22)
-        }
-        tag(0, -54, '★ ПОСЛЕДНИЙ СЕАНС', 0, '#973d2b')
-        targets.push([0, 0, 82, 0])
-      } else if ((i === -1 && j === 1) || (i === 1 && j === -1)) {
-        box(i, j, 8, 4, 48, '#384e54', '#516d67')
-        tag(x, y - 50, '↗ Реклама', 3)
-      } else if ((i + j * 2) % 4 === 0) {
-        for (let k = -1; k <= 1; k++) {
-          c.fillStyle = '#694932'
-          c.fillRect(x + k * 29, y - 19, 5, 21)
-          c.fillStyle = k ? '#35785a' : '#529653'
-          c.beginPath()
-          c.arc(x + k * 29, y - 25, 17, 0, 7)
-          c.fill()
-        }
-      } else {
-        const shop = (i - j) % 3 === 0,
-          h = shop ? 32 : 52 + (Math.abs(i + j) % 3) * 14
-        box(i, j, 57, 29, h, shop ? '#ecc06a' : '#f0d7ae', shop ? '#ce6552' : '#55727a')
-        for (let k = 0; k < 3; k++)
-          for (let l = 0; l < h / 22 - 1; l++) {
-            c.fillStyle = '#516975'
-            c.fillRect(x + 7 + k * 15, y + 6 - k * 8 - l * 19, 8, 11)
-          }
-        if (Math.abs(i) + Math.abs(j) < 3) tag(x, y - h, shop ? 'Маркет' : 'Квартал', shop ? 4 : 6)
-      }
+      if (Math.abs(x + dx / z) > W / z / 2 + 180 || Math.abs(y + dy / z) > H / z / 2 + 200) continue
+      lots.push([i, j, x, y])
+      tile(i, j, 102, 52, 0, '#b5ae93')
+      tile(i, j, 100, 51, 0, '#ecddbe')
+      tile(i, j, 80, 41, 0, (i + j) % 2 ? '#a6c587' : '#95b87a')
+      for (let side of [-1, 1])
+        for (let k = 0; k < 5; k++)
+          poly(
+            '#ede5ceaa',
+            [x + side * (17 + k * 19), y + 59 - k * 10],
+            [x + side * (25 + k * 19), y + 55 - k * 10],
+            [x + side * (25 + k * 19), y + 57 - k * 10],
+            [x + side * (17 + k * 19), y + 61 - k * 10],
+          )
     }
+  for (let k = 0; k < 22; k++) {
+    const a = ((t / 50 + k * 0.823) % 8) - 4,
+      b = (k % 6) - 2.5
+    car(...(k % 2 ? point(a, b) : point(b, a)), k % 2 ? 1 : -1, k)
+  }
+  for (const [i, j, x, y] of lots.sort((a, b) => a[3] - b[3])) {
+    const seed = Math.abs(13 * i + 7 * j)
+    if (i === 0 && j === 0) cinemaBlock(0, 0, 1, night)
+    else if (i === -1 && j === 0) cinemaBlock(i, j, 2, night)
+    else if (j === -1 && i === 0) cinemaBlock(i, j, 3, night)
+    else if ((i === -1 && j === 1) || (i === 1 && j === -1)) {
+      for (const m of [-1, 1]) rect(x + m * 26, y - 52, 5, 56, '#40505a')
+      rect(x - 52, y - 63, 104, 50, '#f4db9b')
+      tag(x, y - 35, s.q && impact(s.q).cost ? title(s.q.i) : 'Реклама', 3, s.q ? '#b84c35' : '#255665')
+      if (has(7)) for (let k = -4; k <= 4; k++) disc(x + 11 * k, y - 59, 3, '#fff3b1')
+    } else if (seed % 4 === 0 || Math.abs(i) + Math.abs(j) === 1) {
+      tile(i, j, 40, 20, 0, '#d7e3bb')
+      tile(i, j, 34, 17, 0, '#6cb5b0')
+      tree(x - 46, y, 0.9)
+      tree(x + 46, y, 1.25)
+      tree(x, y - 20, 0.85)
+    } else {
+      const shop = seed % 3 === 0 || (i === 1 && j === 1),
+        h = shop ? 34 : 49 + (seed % 3) * 17
+      tile(i + 0.07, j, 73, 37, 0, '#24464445')
+      box(
+        i,
+        j,
+        57,
+        29,
+        h,
+        ['#e7a980', '#eccca2', '#dbb294', '#9cbdb2'][seed % 4],
+        shop ? '#af4436' : '#42616a',
+      )
+      windows(x, y, h, 57, Math.floor(h / 18), night)
+      tile(i, j, 24, 12, h + 3, '#6e8886')
+      tree(x - 66, y, 0.72)
+      if (shop) {
+        c.save()
+        c.transform(1, -0.51, 0, 1, x, y + 29)
+        for (let n = 0; n < 8; n++) rect(n * 6, -21, 6, 9, n % 2 ? '#e9563d' : '#fff1c8')
+        c.restore()
+      }
+      if (Math.abs(i) + Math.abs(j) === 2 && y !== 0) tag(x, y - h, shop ? 'Маркет' : 'Квартал', shop ? 4 : 6)
+    }
+    if (seed % 2) {
+      rect(x + 61, y - 15, 2, 29, '#374f59')
+      if (night) disc(x + 62, y - 16, 15, '#ffdb7d40')
+      disc(x + 62, y - 16, 4, '#fff1ad')
+    }
+  }
   for (let k = 0; k < 54; k++) {
     const phase = (t / 100 + k * 0.619) % 4,
       a = Math.floor(phase) - 2 + Math.min(1, (phase % 1) * 1.25),
@@ -118,6 +254,7 @@ function draw(alpha) {
       person(...(p.home % 2 ? point(a, b) : point(b, a)), left ? '#705778' : '#de4428')
     }
   }
+  if (night) rect(-5000, -5000, 10000, 10000, 'rgba(22,31,74,' + Math.min(0.31, (t - 275) / 140) + ')')
   if (s.flash && t - s.flash < 10)
     tag(10, 75, '+' + s.shows.find((f) => f.tickets.length)?.price + ' ₽', 0, '#18714f')
 }
@@ -127,8 +264,8 @@ city.onpointerdown = (e) => {
 }
 city.onpointermove = (e) => {
   if (drag) {
-    dx = drag[2] + e.clientX - drag[0]
-    dy = drag[3] + e.clientY - drag[1]
+    dx = Math.max(-city.clientWidth * 0.3, Math.min(city.clientWidth * 0.3, drag[2] + e.clientX - drag[0]))
+    dy = Math.max(-city.clientHeight * 0.3, Math.min(city.clientHeight * 0.3, drag[3] + e.clientY - drag[1]))
   }
 }
 city.onpointerup = (e) => {

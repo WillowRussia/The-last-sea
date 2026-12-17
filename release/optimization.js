@@ -36,7 +36,7 @@ function quote(i, d = s.day + 1) {
     [1.2, 1.4],
   ][r]
     .concat([1.8, 0.7, 1.6][r], [0.8, 2.7, 2.1][r])
-    .slice(0, 1 + halls(d))
+    .slice(0, 1 + season(d))
   const n = rates.length
   const limits = [112, 8 + 4 * has(6), 5 + 3 * has(7), cap() - demand(i, d)]
   const m = [prices, hours, Array(n).fill(1), rates].map((row, k) => [

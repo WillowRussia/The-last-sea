@@ -19,7 +19,8 @@ const films = [
   ['Джаз · музыка', 18, 21, 14],
   ['Рейс · триллер', 21, 23, 13],
 ]
-const halls = (d) => 1 + Number(d >= 31) + Number(d >= 61)
+const halls = (d) => s.openings.filter((x) => x <= d).length
+const season = (d) => 1 + Number(d >= 31) + Number(d >= 61)
 const upgrades = [
   ['Кресла +8', 1800],
   ['Буфет +9 ₽ за посещение', 2400],
@@ -46,12 +47,12 @@ const eventAt = (d) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 5, 3][Math.floor((d - 1
 const has = (i) => +s.up.includes(i),
   cap = () => 18 + 8 * has(0),
   fee = (d) => 140 + (eventAt(d) === 6 && !has(2) ? 90 : 0),
-  rent = (d) => (d >= 64 ? 830 : 650) + 850 * (halls(d) - 1)
+  rent = (d) => (d >= 64 ? 830 : 650) + 1500 * (halls(d) - 1)
 const license = () => (eventAt(s.day) === 7 ? 250 : 500)
 const catalog = () =>
   films
     .map((_, i) => i)
-    .slice(0, 6 + Math.min(3, s.up.length + Math.floor(s.day / 10)) + 5 * (halls(s.day + 1) - 1))
+    .slice(0, 6 + Math.min(3, s.up.length + Math.floor(s.day / 10)) + 5 * (season(s.day + 1) - 1))
 const available = (d) => catalog().filter((i) => s.until[i] >= d)
 function demand(i, d, price = s.price) {
   const [, h, , n] = films[i]
@@ -106,4 +107,14 @@ function trend(i, d) {
     [-5, 2, 4, 1, -5, -4, -1, 1, -4],
     [-3, -4, -3, -5, 5, 3, 3, -4, 3],
   ][crowd(d)][i % 9]
+}
+
+const buildCost = [0, 12500, 21000]
+function construct() {
+  const n = s.openings.length
+  if (s.end || s.day >= 90 || n >= season(s.day + 1) || halls(s.day) !== n || s.cash < buildCost[n])
+    return false
+  book('Строительство · зал ' + (n + 1), -buildCost[n])
+  s.openings.push(s.day + 1)
+  return true
 }

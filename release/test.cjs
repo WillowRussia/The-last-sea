@@ -9,6 +9,25 @@ eval(
 )
 function test() {
   fresh()
+  assert(!construct())
+  s.day = 30
+  assert(!construct())
+  s.cash = 20000
+  assert(construct())
+  assert(!construct())
+  assert.equal(s.cash, 7500)
+  assert.equal(halls(30), 1)
+  assert.equal(halls(31), 2)
+  assert.equal(rent(31) - rent(30), 1500)
+  restore(encode())
+  assert.equal(halls(31), 2)
+  s.day = 60
+  s.cash = 30000
+  assert(construct())
+  assert.equal(halls(61), 3)
+  assert.equal(s.cash, 9000)
+  assert(!construct())
+  fresh()
   const start = encode()
   clock()(2000, 0)
   assert.equal(start, encode())
@@ -21,6 +40,7 @@ function test() {
   for (const d of [2, 31, 61]) {
     fresh()
     s.day = d - 1
+    s.openings = [1, 31, 61].filter((x) => x <= d)
     const n = halls(d),
       ids = catalog().slice(0, 12)
     assert.equal(catalog().length, [0, 6, 14, 19][n])
@@ -86,6 +106,7 @@ function test() {
   assert.equal(s.end, 'Банкротство')
   fresh()
   while (!s.end) {
+    if ([30, 60].includes(s.day)) construct()
     if (s.day === 3) buy(1)
     if (s.day === 7) buy(4)
     for (const i of catalog()) if (!(s.until[i] > s.day) && s.cash > 1400 && s.day < 90) renew(i)

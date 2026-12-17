@@ -3,6 +3,9 @@ function fresh(seed = 12) {
   s = {
     seed,
     world: seed,
+    openings: [1],
+    awards: {},
+    actions: {},
     day: 1,
     tick: 0,
     price: 50,
@@ -159,5 +162,8 @@ function clock() {
 const encode = () => JSON.stringify(s)
 function restore(data) {
   s = JSON.parse(data)
+  s.openings ??= [1, 31, 61].filter((x) => x <= s.day + 1)
+  s.awards ??= {}
+  s.actions ??= {}
   s.saved = s.saved.map((x) => (Array.isArray(x) ? { h: Math.max(...x.map((i) => films[i][2])), ids: x } : x))
 }
