@@ -276,24 +276,21 @@ function board() {
     ' · аренда ' +
     rent(d) +
     ' ₽' +
-    '<div class=hours>08 <span>12</span><span>16</span><span>20</span>24</div>' +
-    Array.from(
-      { length: halls(d) },
-      (_, k) =>
+    Array.from({ length: halls(d) }, (_, k) => {
+      const row = a.filter((i) => assigned[i] === k + 1).sort((i, j) => startOf(i) - startOf(j))
+      return (
+        '<div class="room"><b>Зал ' + (k + 1) + '</b>' +
+        '<div class=hours><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span></div>' +
         '<div class=track>' +
-        list(
-          a.filter((i) => assigned[i] === k + 1),
-          (i) =>
-            '<span style="left:' +
-            (startOf(i) - 8) * 6.25 +
-            '%;width:' +
-            lengthOf(i) * 6.25 +
-            '%">' +
-            title(i) +
-            '</span>',
+        list(row, (i, n) =>
+          '<span title="' + label(i) + '" style="left:' + (startOf(i) - 8) * 6.25 +
+          '%;width:' + lengthOf(i) * 6.25 + '%">' + (n + 1) + '</span>',
         ) +
-        '</div>',
-    ).join('') +
+        '</div><div class="legend">' +
+        (list(row, (i, n) => '<span><em>' + (n + 1) + '</em> ' + label(i) + '</span>') || 'Свободно') +
+        '</div></div>'
+      )
+    }).join('') +
     '<b>После аренды и рекламы ' +
     signed(v.base - rent(d)) +
     ' ₽</b>' +
