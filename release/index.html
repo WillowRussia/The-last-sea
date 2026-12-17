@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Последний сеанс · Шаг 3 · 0.1
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #172b32;
+      color: #fff4d8;
+      font: 15px/1.45 system-ui;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header,
+    footer {
+      padding: 10px 2%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    main {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #9fc28d;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    button {
+      color: inherit;
+      background: #30515a;
+      border: 0;
+      border-radius: 6px;
+      font: inherit;
+      padding: 7px 10px;
+      cursor: pointer;
+      margin: 2px;
+    }
+    button:hover,
+    .on {
+      background: #ffcb6b;
+      color: #142830;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    strong,
+    b,
+    h3 {
+      color: #ffcb6b;
+    }
+    h3 {
+      margin: 4px 0 10px;
+    }
+    p {
+      margin: 8px 0;
+    }
+    aside,
+    #anna,
+    #zoom {
+      position: absolute;
+      background: #172b32f7;
+      border-radius: 12px;
+      padding: 13px;
+      box-shadow: 0 6px 20px #14283036;
+    }
+    aside {
+      right: 12px;
+      top: 12px;
+      width: min(410px, 94%);
+      max-height: calc(100% - 24px);
+      overflow: auto;
+    }
+    #anna {
+      bottom: 12px;
+      left: 12px;
+      max-width: min(420px, 90%);
+      pointer-events: none;
+    }
+    #zoom {
+      top: 12px;
+      left: 12px;
+      padding: 3px;
+    }
+    hr {
+      border: 1px solid #38565b;
+    }
+    small {
+      color: #bee0d8;
+    }
+    .track {
+      position: relative;
+      height: 34px;
+      background: #10232b;
+    }
+    .track span {
+      position: absolute;
+      background: #418478;
+      padding: 5px;
+      border-right: 2px solid #172b32;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    aside > button:first-child {
+      float: right;
+    }
+    meter {
+      width: 100%;
+    }
+    @media (max-width: 850px) {
+      body {
+        font-size: 12px;
+      }
+      header,
+      footer {
+        padding: 4px;
+        gap: 0;
+      }
+      button {
+        padding: 5px;
+      }
+      main:has(aside:not([hidden])) #anna {
+        display: none;
+      }
+    }
+    .hours {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: #bee0d8;
+    }
+    .track i {
+      position: absolute;
+      height: 100%;
+      border-left: 2px dashed #ffcb6b;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .cards button {
+      font-size: 13px;
+    }
+    summary {
+      color: #ffcb6b;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+    aside {
+      font-size: 14px;
+    }
+    aside button {
+      padding: 5px 8px;
+    }
+    #panel > h3 {
+      position: sticky;
+      top: -13px;
+      background: #172b32;
+      padding: 6px;
+      z-index: 2;
+    }
+    aside > button:first-child {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+    aside p {
+      margin: 5px 0;
+    }
+    aside {
+      width: min(434px, 94%);
+      line-height: 1.33;
+    }
+    aside button {
+      margin: 2px;
+      padding: 4px 7px;
+    }
+    aside hr {
+      margin: 5px 0;
+    }
+    @media (max-height: 760px) {
+      aside {
+        font-size: 13px;
+        padding: 10px;
+      }
+      header,
+      footer {
+        padding: 6px 1%;
+      }
+      .hours {
+        margin-top: 4px;
+      }
+      aside p {
+        margin: 4px 0;
+      }
+    }
+
+    .morning {
+      margin: 12px 16px 6px;
+    }
+    .ticks {
+      position: relative;
+      height: 22px;
+      font-size: 11px;
+      color: #cbe6dd;
+    }
+    .ticks span {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    .lane {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: #10232b;
+    }
+    .lane button {
+      position: relative;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 2px 1px;
+      padding: 10px 0;
+      isolation: isolate;
+    }
+    .lane button span {
+      position: relative;
+    }
+    .lane button i {
+      position: absolute;
+      inset-block: 0;
+      background: repeating-linear-gradient(135deg, #ab555c 0 4px, #793e48 4px 9px);
+    }
+    .lane .chosen {
+      background: #ffcb6b;
+      color: #172b32;
+    }
+    .lane .busy {
+      background: #30515a;
+      color: white;
+    }
+    .lane .free {
+      background: #236655;
+      color: white;
+    }
+    .lane button:hover,
+    .lane button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: -2px;
+    }
+    .lane:after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, #ffffff33 1px, transparent 1px) 0 0/16.66667% 100%;
+      pointer-events: none;
+    }
+    .lane {
+      position: relative;
+    }
+    @media (max-width: 420px) {
+      .ticks {
+        font-size: 10px;
+      }
+      .lane button {
+        font-size: 11px;
+      }
+    }
+    h2 {
+      margin: 8px 0;
+      font-size: 21px;
+    }
+    [data-a='doors'],
+    [data-a='own'],
+    [data-a='runplan'] {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      font-weight: 700;
+    }
+    [data-a='learn'] {
+      border: 1px solid #ffcb6b;
+    }
+    @media (min-width: 950px) {
+      main:has(aside:not([hidden])) canvas {
+        width: calc(100% - 450px);
+      }
+    }
+    .track + .track {
+      margin-top: 5px;
+    }
+    .track span {
+      font-size: 12px;
+      padding: 5px 1px;
+    }
+    aside .cards button {
+      font-size: 12px;
+    }
+  </style>
+  <header id="hud"></header>
+  <main>
+    <canvas id="city"></canvas>
+    <div id="zoom"><button data-a="zoom -1">−</button><button data-a="zoom 1">+</button></div>
+    <div id="anna"></div>
+    <aside id="panel" hidden></aside>
+  </main>
+  <footer id="nav"></footer>
+  <script src="optimization.js?v=401"></script>
+  <script src="economy.js?v=401"></script>
+  <script src="engine.js?v=401"></script>
+  <script src="map.js?v=401"></script>
+  <script src="guide.js?v=401"></script>
+  <script src="ui.js?v=401"></script>
+</html>
