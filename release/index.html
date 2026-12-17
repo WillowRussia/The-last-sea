@@ -356,6 +356,45 @@
 #panel .schedule{display:grid;grid-template-columns:repeat(3,1fr)}
 #panel .schedule button{font-size:13px;padding:5px 1px}
 #panel .track span{white-space:nowrap;overflow:hidden}
+    body {height:100vh;height:100dvh}
+    #hud,#nav {flex:none;font-variant-numeric:tabular-nums}
+    #panel {overscroll-behavior:contain;scroll-padding-top:46px;scrollbar-color:#80b7ab #172b32}
+    #panel button {max-width:100%;overflow-wrap:anywhere}
+    #panel > button:is([data-a="doors"],[data-a="own"],[data-a="runplan"]) {width:calc(100% - 4px)}
+    #panel > h3 {padding-right:40px}
+    #panel > button[data-a="close"] {width:32px;height:30px;font-size:18px;line-height:1}
+    #anna {max-height:calc(100% - 80px);overflow:auto}
+    .room {margin:10px 0;padding:8px 10px;background:#213e46;border-radius:8px}
+    .hours {margin:0 6px 3px;font-size:12px}
+    .track {margin:0 6px;height:26px;background:repeating-linear-gradient(90deg,#49636a 0 1px,transparent 1px 25%),#10232b}
+    #panel .track span,.legend em {background:#38766e;color:white;font:600 13px/26px system-ui;text-align:center;padding:0}
+    .legend {display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px}
+    .legend em {display:inline-block;width:20px;line-height:20px;border-radius:4px}
+    @media(max-width:949px){
+      main:has(#panel:not([hidden])) #zoom {top:4px;left:8px;padding:1px}
+      #zoom button {font-size:13px;padding:4px 9px}
+      #panel {top:44px;right:8px;width:min(434px,100% - 16px);max-height:calc(100% - 52px)}
+    }
+    @media(max-width:850px),(max-height:540px){
+      #hud,#nav {padding:4px 6px;font-size:12px;gap:2px 6px}
+      #nav:has([data-a="tab 1"]) {display:grid;grid-template-columns:100%}
+      #nav div:has([data-a="tab 1"]) {display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+      #nav button {padding:5px 1px;margin:1px;font-size:12px}
+      #nav button[data-a^="speed"] {padding-inline:7px}
+      #panel .schedule {grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr))}
+    }
+    @media(max-width:760px){
+      #nav div:has([data-a="tab 1"]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+      #hud strong {display:none}
+      #hud span,#hud small {width:100%;font-size:11px}
+      #nav div:first-child {text-align:center}
+      #panel {padding:10px}
+    }
+    @media(max-height:500px){
+      #nav:has([data-a="tab 1"]) {max-height:27dvh;overflow:auto}
+      #hud {max-height:20dvh;overflow:auto}
+      #anna {bottom:4px;left:6px;padding:6px}
+    }
 </style>
   <header id="hud"></header>
   <main>
@@ -374,5 +413,5 @@
   <script src="map.js?v=503"></script>
   <script src="guide.js?v=503"></script>
   <script src="studio.js?v=503"></script>
-  <script src="ui.js?v=503"></script>
+  <script src="ui.js?v=504"></script>
 </html>
