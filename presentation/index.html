@@ -3,95 +3,344 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Последний сеанс · Защита</title>
-  <style>
+  /><title>Последний сеанс • Защита проекта</title
+  ><style>
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      background: #172b32;
-      color: #fff4d8;
-      font: clamp(17px, 2vw, 30px)/1.4 system-ui;
-    }
-    main {
-      max-width: 1230px;
-      margin: auto;
+      background: #101d25;
+      color: #fff4d9;
+      font:
+        clamp(17px, min(2vw, 3.2vh), 31px)/1.35 Arial,
+        sans-serif;
+      --accent: #ffd073;
+      --muted: #a9d8cd;
+      --line: #46616b;
+      --base: #101d25;
     }
     section {
       display: none;
-      min-height: 88dvh;
-      justify-content: center;
+      min-height: calc(100dvh - 60px);
+      padding: 4vh max(6vw, (100vw - 1300px)/2);
       flex-direction: column;
-      padding: 4vw;
+      justify-content: center;
+      gap: 2.5vh;
     }
-    section.active {
+    .active {
       display: flex;
+    }
+    .paper {
+      background: #fff0d4;
+      color: #142d34;
+      --accent: #ab3325;
+      --muted: #405d5a;
+      --line: #cfbda3;
+      --base: #fff0d4;
+    }
+    h1,
+    h2,
+    p,
+    figure {
+      margin: 0;
     }
     h1,
     h2 {
-      font-size: clamp(36px, 4vw, 70px);
-      line-height: 1.1;
-      margin: 0 0 3vh;
+      font-family: Georgia, serif;
+      letter-spacing: -0.04em;
+      line-height: 1.04;
     }
     h1 {
-      font-size: clamp(52px, 7vw, 100px);
+      font-size: min(6.7vw, 15vh);
+    }
+    h2 {
+      font-size: clamp(35px, min(4.7vw, 7.7vh), 85px);
+    }
+    small,
+    figcaption {
+      font-size: 0.77em;
+      color: var(--muted);
     }
     b,
-    h1,
     a,
     output {
-      color: #ffcb6b;
+      color: var(--accent);
     }
-    p {
-      margin: 0.5em 0;
+    a {
+      text-underline-offset: 0.18em;
     }
-    nav {
-      background: #10232b;
-      position: sticky;
-      bottom: 0;
-      padding: 12px;
-      display: flex;
+    em {
+      font: 700 0.62em Arial;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .cols,
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5vw;
       align-items: center;
-      justify-content: center;
-      gap: 3vw;
-      font-size: 17px;
+    }
+    .cols > div,
+    .split > div {
+      display: grid;
+      gap: 3vh;
+    }
+    .hero {
+      padding: 0;
+    }
+    .hero .split {
+      grid-template-columns: 45% 55%;
+      gap: 0;
+    }
+    .hero .split > div {
+      padding: 4vw;
+    }
+    .hero canvas {
+      width: 100%;
+      height: calc(100dvh - 60px);
+      pointer-events: none;
     }
     button {
-      font: inherit;
-      border: 0;
-      border-radius: 6px;
-      padding: 0.5em 0.9em;
-      background: #30515a;
       color: inherit;
+      font: inherit;
       cursor: pointer;
+      background: transparent;
+      padding: 0.52em 0.85em;
+      border: 1px solid var(--line);
+      border-radius: 4px;
     }
     button:hover,
     button[aria-pressed="true"] {
-      background: #ffcb6b;
-      color: #172b32;
+      background: var(--accent);
+      color: var(--base);
+      border-color: transparent;
     }
     button:disabled {
-      opacity: 0.4;
+      opacity: 0.35;
     }
-    small {
-      color: #bce1d7;
+    nav {
+      background: #101d25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4vw;
+      height: 60px;
+      font-size: 16px;
+      position: sticky;
+      bottom: 0;
+      gap: 1vw;
+    }
+    nav button {
+      border: 0;
+    }
+    nav a {
+      text-decoration: none;
+    }
+    #meter {
+      flex: 1;
+      background: #374850;
+      height: 4px;
+    }
+    #fill {
+      height: 100%;
+      background: #ffb44c;
+      transition: width 0.25s;
+    }
+    .big {
+      font: bold min(6.5vw, 11vh)/1.1 Georgia;
+      color: var(--accent);
+      letter-spacing: -0.04em;
+    }
+    .actions,
+    #stages {
+      display: flex;
+      gap: 0.5em;
+      flex-wrap: wrap;
+      font-size: 0.86em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9em;
+    }
+    td,
+    th {
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+      padding: 0.5em 0.25em;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    th {
+      color: var(--muted);
+    }
+    .timeline {
+      display: grid;
+      gap: 8px;
+    }
+    .timeline button {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 0;
+      border: 2px solid transparent;
+      gap: 4px;
+      color: #142d34;
+    }
+    .timeline span {
+      padding: 2vh 0;
+      background: #a0dbce;
+    }
+    .timeline button:first-of-type span {
+      background: #ffd073;
+      grid-column: span 2;
+    }
+    .timeline button:hover,
+    .timeline button[aria-pressed="true"] {
+      border-color: #fff;
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+    }
+    .hours {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.85em;
     }
     output {
       display: block;
       font-weight: bold;
-      margin: 1em 0;
+      min-height: 2.65em;
+    }
+    input {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    img {
+      width: 100%;
+    }
+    figcaption {
+      margin-top: 1em;
+    }
+    .formula {
+      font-size: 1.32em;
+      font-family: Georgia, serif;
+    }
+    .line {
+      border-bottom: 1px solid var(--line);
+      padding: 0.38em 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5em;
+    }
+    #bars {
+      font-size: 0.84em;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 31% 1fr 16% 11%;
+      gap: 1%;
+      align-items: center;
+      padding: 0.3em 0;
+    }
+    .row strong,
+    .row b {
+      text-align: right;
+    }
+    .track {
+      position: relative;
+      background: #30434a;
+      height: 1em;
+    }
+    .track i {
+      display: block;
+      height: 100%;
+      background: #9cd8c8;
+    }
+    .row:last-child i {
+      background: #ffd073;
+    }
+    .track:after {
+      position: absolute;
+      content: "";
+      left: 55%;
+      top: 0;
+      bottom: 0;
+      border-left: 2px solid white;
+    }
+    .demo {
+      padding: 1vh 3vw;
+      gap: 1vh;
+    }
+    .demo h2 {
+      font-size: 1.55em;
+    }
+    .demo a,
+    #stages {
+      font-size: 0.72em;
     }
     iframe {
       width: 100%;
-      height: 64vh;
-      border: none;
+      height: 61dvh;
+      border: 0;
     }
-    section:has(iframe) {
-      padding: 1vw;
+    @media (prefers-reduced-motion: no-preference) {
+      .active {
+        animation: appear 0.32s ease-out;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0.45;
+          transform: translateY(6px);
+        }
+      }
     }
-    section:has(iframe) h2 {
-      font-size: 1.25em;
+    @media (max-width: 760px) {
+      .hero .split,
+      .cols {
+        grid-template-columns: 1fr;
+      }
+      .hero canvas {
+        height: 40vh;
+      }
+      .hero .split > div {
+        padding: 6vw;
+      }
+      h1 {
+        font-size: 15vw;
+      }
+      .big {
+        font-size: 11vw;
+      }
+      section {
+        padding: 4vh 5vw;
+      }
+      table,
+      #bars {
+        font-size: clamp(12px, 3vw, 16px);
+      }
+      td,
+      th {
+        padding: 0.5em 0.1em;
+      }
+      .row {
+        grid-template-columns: 33% 1fr 19% 13%;
+      }
+      nav {
+        font-size: 13px;
+        padding: 0 2vw;
+      }
+      nav button {
+        padding: 0.5em;
+      }
+      .actions {
+        font-size: 0.85em;
+      }
     }
     @media print {
       section {
@@ -103,193 +352,72 @@
         display: none;
       }
     }
-
-    body {
-      font-size: clamp(17px, min(2vw, 3.3vh), 30px);
-    }
-    section {
-      min-height: calc(100dvh - 68px);
-      padding: 3vw;
-    }
-    h2 {
-      font-size: clamp(30px, min(4vw, 6vh), 56px);
-    }
-    h1 {
-      font-size: clamp(48px, 6vw, 88px);
-    }
-    .split {
-      display: grid;
-      grid-template-columns: 42% 55%;
-      align-items: center;
-      gap: 3%;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 55vh;
-      pointer-events: none;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-      font-size: 0.88em;
-    }
-    td,
-    th {
-      padding: 0.52em 0.35em;
-      border-bottom: 1px solid #45646a;
-      text-align: right;
-    }
-    td:first-child,
-    th:first-child {
-      text-align: left;
-    }
-    th,
-    caption {
-      color: #bce1d7;
-    }
-    caption {
-      text-align: left;
-      margin-bottom: 0.6em;
-    }
-    .timeline {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      text-align: center;
-      margin: 2vh 0;
-    }
-    .timeline span {
-      background: #9cd8c8;
-      color: #142c34;
-      padding: 0.45em;
-    }
-    .timeline span:first-child {
-      grid-column: span 2;
-      background: #ffcb6b;
-    }
-    #bars {
-      margin: 2vh 0;
-      font-size: 0.85em;
-    }
-    .row {
-      display: grid;
-      grid-template-columns: 32% 1fr 16% 11%;
-      align-items: center;
-      gap: 1%;
-      padding: 0.32em 0;
-    }
-    .row strong,
-    .row b {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .track {
-      position: relative;
-      background:
-        linear-gradient(
-          to right,
-          transparent 54.8%,
-          #fff4d8 54.8% 55.2%,
-          transparent 55.2%
-        ),
-        #28464e;
-    }
-    .track:after {
-      content: "";
-      position: absolute;
-      left: 55%;
-      top: 0;
-      bottom: 0;
-      border-left: 2px solid white;
-    }
-    .track i {
-      display: block;
-      background: #8fc9bd;
-      height: 1.05em;
-    }
-    .row:last-child i {
-      background: #ffa32e;
-    }
-    #stages {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45em;
-      font-size: 0.76em;
-    }
-    #cue {
-      margin: 0.5em 0;
-    }
-    iframe {
-      height: 60dvh;
-      background: #10232b;
-    }
-    section:has(iframe) h2 {
-      margin-bottom: 1vh;
-    }
-    @media (max-width: 780px) {
-      .split {
-        display: block;
-      }
-      canvas {
-        height: 34vh;
-        margin: 1em 0;
-      }
-      table,
-      #bars {
-        font-size: clamp(12px, 3vw, 17px);
-      }
-      .row {
-        grid-template-columns: 34% 1fr 19% 12%;
-      }
-      section {
-        padding: 4vw;
-      }
-      td,
-      th {
-        padding: 0.6em 0.2em;
-      }
-      nav {
-        font-size: 14px;
-      }
-    }
   </style>
   <main>
-    <section>
+    <section class="hero">
       <div class="split">
         <div>
-          <h1>Последний сеанс</h1>
-          <p>Экономическая стратегия о районном кинотеатре</p>
-          <p>
-            <small>Илья Анатольевич Востров<br />Матвей Андреевич Титор</small>
-          </p>
-          <a href="../release/" target="_blank">Играть в версию 0.2</a>
+          <em>Экономическая стратегия</em>
+          <h1>Последний<br />сеанс</h1>
+          <p>У вас один зал, 5 000 ₽ и 90 дней, чтобы сохранить кинотеатр.</p>
+          <small>Илья Анатольевич Востров<br />Матвей Андреевич Титор</small>
+          <div><button onclick="go(1)">Составить афишу →</button></div>
         </div>
-        <canvas
-          id="city"
-          aria-label="Кинотеатр с одним залом в начале кампании"
-        ></canvas>
+        <canvas id="city"></canvas>
       </div>
     </section>
     <section>
-      <h2>90 дней до продления аренды</h2>
-      <p>
-        Игрок начинает с одного зала на 18 мест и кассы в 5 000 ₽. Пока зрители
-        покупают билеты, директор выбирает завтрашние показы.
-      </p>
-      <p>
-        К концу третьего месяца нужны
-        <b>100 000 ₽, репутация 60 и два улучшения</b>. На обычной скорости 90
-        игровых дней занимают 30 минут без пауз.
-      </p>
-      <p>
-        Каждые три дня меняется аудитория. Даже если вчера все места заняли
-        семьи с детьми, завтра киноклуб может предпочесть длинный фильм.
-      </p>
+      <em>День 2 / Утренняя афиша</em>
+      <h2>Какую афишу вы бы выбрали?</h2>
+      <p>Билет стоит 50 ₽. За каждый показ кинотеатр платит 140 ₽.</p>
+      <div class="timeline">
+        <div class="hours">
+          <span>10:00</span><span>13:00</span><span>16:00</span>
+        </div>
+        <button id="longFilm">
+          <span>«Орбита»<br />14 зрителей</span></button
+        ><button id="shortFilms">
+          <span>«Маяк»<br />10 зрителей</span
+          ><span>«Еноты»<br />11 зрителей</span>
+        </button>
+      </div>
+      <output id="vote" aria-live="polite"
+        >Выберите одну из двух строк. Вечерняя программа в обоих случаях
+        одинакова.</output
+      >
+    </section>
+    <section class="paper">
+      <em>Условия победы / 90 дней</em>
+      <h2>Хватит ли денег на второй зал?</h2>
+      <div class="cols">
+        <div>
+          <p>
+            На 30-й день в демонстрационной партии есть 20 000 ₽. Стройка стоит
+            12 500 ₽. С завтрашнего дня аренда вырастет на 1 500 ₽ в сутки.
+          </p>
+          <p>
+            Допустим, в новом зале два показа по 18 мест. Сколько билетов нужно
+            продать, чтобы покрыть дневные расходы?
+          </p>
+        </div>
+        <div>
+          <label for="sold">Билетов по 50 ₽ за день</label>
+          <div class="big" id="count"></div>
+          <input id="sold" type="range" min="0" max="36" value="30" /><output
+            id="margin"
+            aria-live="polite"
+          ></output>
+        </div>
+      </div>
+      <small
+        >Для продления аренды нужны 100 000 ₽ в кассе, 60 баллов репутации и два
+        улучшения. Кампания без пауз занимает 30 минут на обычной
+        скорости.</small
+      >
     </section>
     <section>
-      <h2>Когда выгодно открыть ещё один зал?</h2>
+      <em>Развитие кинотеатра</em>
+      <h2>Что меняется за три месяца?</h2>
       <table>
         <thead>
           <tr>
@@ -330,189 +458,236 @@
         </tr>
       </table>
       <p>
-        Игрок может заказать зал с 30-го или 60-го дня. На следующий день зал
-        принимает зрителей, а аренда растёт на <b>1 500 ₽ в день</b>.
+        Фильмы и рекламные каналы открываются по календарю. Решение о стройке
+        принимает игрок. Второй зал можно заказать с 30-го дня, третий с 60-го.
       </p>
       <small
-        >При билете за 50 ₽ первые 30 дополнительных продаж покрывают только
-        рост аренды. Ещё нужно оплатить показы и вернуть вложения в
-        стройку.</small
+        >Каждые три дня меняется аудитория. Киноклуб предпочитает длинные
+        фильмы, а семьи чаще приходят на дневные показы.</small
       >
     </section>
-    <section>
-      <h2>Один длинный фильм или два коротких?</h2>
-      <small
-        >Первое задание Анны. Один зал, билет за 50 ₽ и расходы 140 ₽ за каждый
-        показ.</small
-      >
-      <div class="timeline">
-        <span>10:00–16:00　«Орбита»</span><span>10:00–13:00　«Маяк»</span
-        ><span>13:00–16:00　«Еноты»</span>
+    <section class="paper">
+      <em>Алгоритм 1 / Динамическое программирование</em>
+      <h2>Как Беллман сравнивает афиши</h2>
+      <div class="cols">
+        <div>
+          <p>
+            Сортируем показы по времени окончания. На каждом шаге выбираем,
+            пропустить сеанс или добавить его к лучшему совместимому расписанию.
+          </p>
+          <b class="formula"
+            >F(0) = 0<br />F(j) = max{F(j − 1), v(j) + F(p(j))}</b
+          ><small
+            >v(j) учитывает расходы и рекламу. p(j) указывает на последний
+            показ, который успевает закончиться до начала сеанса j или ровно в
+            этот момент.</small
+          >
+        </div>
+        <div>
+          <div id="steps"></div>
+          <div class="actions">
+            <button id="advance">Следующий сеанс</button>
+          </div>
+          <output id="reason"></output>
+        </div>
       </div>
-      <p>
-        «Орбита» занимает все шесть часов. При 14 зрителях она принесёт 14 × 50
-        − 140 = <b>560 ₽</b>.
-      </p>
-      <p>
-        «Маяк» заканчивается ровно к началу «Енотов». Два сеанса соберут по
-        прогнозу 10 и 11 зрителей и принесут 21 × 50 − 280 = <b>770 ₽</b>.
-      </p>
-      <p>Два коротких фильма выигрывают <b>210 ₽</b>.</p>
-    </section>
-    <section>
-      <h2>Как выбрать показы по Беллману</h2>
-      <p>
-        Сортируем сеансы по окончанию. Для каждого сравниваем два решения.
-        Пропустить фильм или добавить его к лучшему совместимому началу дня.
-      </p>
-      <p>
-        <b>F(0) = 0<br />F(j) = max{F(j − 1), v(j) + F(p(j))}</b>
-      </p>
-      <p>
-        v(j) учитывает текущую рекламу. p(j) указывает на последний сеанс,
-        который завершился к началу j.
-      </p>
-      <p>
-        Для нескольких залов запоминаем номер следующего предложения и время
-        освобождения каждого зала. Игрок сам выбирает фильмы. Эталон появляется
-        в отчёте.
-      </p>
-    </section>
-    <section>
-      <h2>Симплекс-метод в рекламе</h2>
-      <p>
-        По прогнозу на второй день у «Енотов» семь свободных мест. Обозначим объём соцсетей
-        через x, щитов через y. При билете 50 ₽ максимизируем <b>48x + 42y</b>.
-      </p>
-      <p>
-        Бюджет ограничивает 12x + 28y ≤ 112, часы задают 2x + y ≤ 8. Доступны
-        пять зон и семь мест, поэтому x + y ≤ 5 и 1,2x + 1,4y ≤ 7. Объёмы
-        неотрицательны.
-      </p>
-      <p>
-        Сначала игрок увеличивает x до 4. Чтобы добавить две единицы щитов,
-        нужно убрать одну единицу соцсетей. В точке <b>(3, 2)</b> заканчиваются
-        часы и зоны. Прогноз растёт со 192 до 228 ₽.
-      </p>
       <small
-        >Игрок выбирает направление. Движок по минимальному отношению находит
-        предел и выполняет поворот симплекс-таблицы.</small
+        >Для нескольких залов алгоритм запоминает номер следующего предложения и
+        время освобождения каждого зала. Игрок видит эталон в отчёте после
+        закрытия.</small
       >
     </section>
     <section>
-      <h2>Может ли реклама изменить афишу?</h2>
-      <p>
-        По прогнозу на 15-й день из-за дождя «Орбита» соберёт 11 зрителей. Альтернатива в том же
-        зале — «Маяк» и «Еноты» с общим вкладом 470 ₽.
-      </p>
-      <div>
-        <button id="none">Без рекламы</button>
-        <button id="social">Добавить рекламу в соцсетях</button>
+      <em>Алгоритм 2 / Симплекс-метод</em>
+      <h2>Что ограничивает рекламу?</h2>
+      <div class="cols">
+        <div>
+          <p>
+            У «Енотов» семь свободных мест. Пусть x и y обозначают объёмы
+            рекламы в соцсетях и на щитах.
+          </p>
+          <b class="formula">Максимум 48x + 42y</b>
+          <details style="font-size:.77em">
+            <summary style="cursor:pointer;color:var(--muted)">Ограничения модели</summary>
+            Бюджет 12x + 28y ≤ 112, время 2x + y ≤ 8.<br>
+            Зоны x + y ≤ 5, места 1,2x + 1,4y ≤ 7.<br>
+            x ≥ 0, y ≥ 0.
+          </details>
+          <div class="actions">
+            <button id="net">Только сети</button
+            ><button id="board">Добавить щиты</button>
+          </div>
+          <output id="boost" aria-live="polite"></output>
+        </div>
+        <div>
+          <div id="resources"></div>
+          <small id="limit"></small>
+        </div>
       </div>
-      <output id="result" aria-live="polite"></output
-      ><small
-        >Билет стоит 50 ₽, показ 140 ₽. Семь свободных мест ограничивают рекламу
-        до 3,5 единицы по 12 ₽.</small
+      <small
+        >Игрок выбирает канал. Движок по минимальному допустимому отношению
+        находит предел и выполняет поворот симплекс-таблицы. Объёмы рекламы
+        неотрицательны.</small
       >
-      <p><a href="../release/?demo=15">Проверить в самой игре</a></p>
     </section>
-    <section>
-      <h2>Сегодня строим и планируем показы на завтра</h2>
+    <section class="paper">
+      <em>День 15 / Дождь</em>
+      <h2>А если дать «Орбите» рекламу?</h2>
+      <p>
+        Теперь на длинный фильм придут по прогнозу 11 человек. На два коротких
+        сеанса вместе придут 15. Билет по-прежнему стоит 50 ₽.
+      </p>
+      <div class="cols">
+        <div>
+          <div class="actions">
+            <button id="none">Без рекламы</button
+            ><button id="social">Потратить 42 ₽</button>
+          </div>
+          <div id="compare"></div>
+          <small id="equation"></small>
+        </div>
+        <div>
+          <div id="lead" class="big"></div>
+          <output id="result" aria-live="polite"></output>
+        </div>
+      </div>
+      <small
+        >Семь свободных мест ограничивают заказ до 3,5 единицы рекламы по 12 ₽.
+        Расходы на рекламу входят в расчёт только той афиши, где есть
+        «Орбита».</small
+      >
+    </section>
+    <section class="demo">
+      <h2>Теперь вы директор</h2>
       <div id="stages"></div>
       <small id="cue"></small><iframe title="Демонстрационная партия"></iframe
       ><a id="wide" target="_blank">Открыть сценарий в новой вкладке</a>
     </section>
-    <section>
-      <h2>Трудности разработки</h2>
-      <p>
-        <b>Пересечения было трудно заметить.</b> На общей шкале времени мы
-        выделили занятые часы штриховкой. Для параллельных показов добавили
-        отдельную строку каждого зала.
-      </p>
-      <p>
-        <b>Первый расчёт игнорировал рекламную надбавку.</b> Сравнение с полным
-        перебором выявило расхождение. Теперь афиша и эталон используют одну
-        оценку с учётом заказа.
-      </p>
-    </section>
-    <section>
-      <h2>Проверка расчётов</h2>
-      <p>
-        На малых наборах сверили выбор показов с полным перебором для одного,
-        двух и трёх залов. Для рекламы проверили сохранение ресурсов и
-        неотрицательность остатков при переходах.
-      </p>
-      <p>
-        В автоматическом тесте с расчётным расписанием кинотеатр продлил аренду.
-        Без продления прав кинотеатр обанкротился.
-      </p>
-      <p>
-        Следующая проверка с игроками покажет, смогут ли они без подсказок
-        объяснить смену выгодного расписания.
-      </p>
-    </section>
-    <section>
-      <h2>Как стратегия меняет итоговую кассу</h2>
-      <small
-        >70 автоматических партий. Для каждой стратегии мы использовали одни и
-        те же 10 начальных значений генератора.</small
-      >
-      <div id="bars"></div>
-      <p>
-        При расширении реклама добавила в среднем <b>26 176 ₽</b> к итоговой
-        кассе. Обе стратегии выиграли все десять партий.
-      </p>
-      <small
-        >Белая отметка показывает цель в 100 000 ₽. Для победы также нужны
-        репутация 60 и два улучшения.
-        <a
-          target="_blank"
-          href="https://github.com/WillowRussia/The-last-sea/blob/main/release/BALANCE.md"
-          >Условия проверки</a
-        ></small
-      >
-    </section>
-    <section>
-      <h2>Как мы разделили работу</h2>
-      <div class="split">
+    <section class="paper">
+      <em>История разработки</em>
+      <h2>Почему сеанс нельзя добавить?</h2>
+      <div class="cols">
+        <figure>
+          <img src="../assets/cinema.svg" alt="Ранний макет зала и афиши" />
+          <figcaption>
+            Ранний макет. Видно время начала, но когда освободится зал?
+          </figcaption>
+        </figure>
         <div>
           <p>
-            <b>Илья Востров</b><br />Интерфейс и афиша. Как показать на
-            временной шкале, какие сеансы совместимы?
+            В первом варианте игроку приходилось вычислять пересечение в уме.
           </p>
           <p>
-            <b>Матвей Титор</b><br />Реклама и экономика. Сколько принесут
-            дополнительные зрители с учётом затрат?
+            В релизе каждый зал получил свою строку. Штриховка показывает
+            занятые часы, а границы сеансов видны на общей шкале.
           </p>
-          <p>Вместе мы проверяли расчёты и тестировали игру.</p>
+          <div>
+            <button
+              onclick="
+                stage = 2;
+                go(7);
+              "
+            >
+              Посмотреть два зала
+            </button>
+          </div>
         </div>
       </div>
     </section>
     <section>
-      <h2>Обратная связь команды</h2>
-
+      <em>Проверка алгоритмов</em>
+      <h2>Как мы нашли ошибку в афише</h2>
+      <div class="cols">
+        <div>
+          <p>
+            В первом расчёте реклама меняла спрос, но алгоритм сравнивал сеансы
+            без этой прибавки.
+          </p>
+          <p>
+            На малых наборах мы перебрали все допустимые расписания. Расхождение
+            с эталоном помогло найти причину.
+          </p>
+        </div>
+        <div>
+          <b>Контрольный пример на 15-й день</b>
+          <div class="line">«Орбита» без рекламы<b>410 ₽</b></div>
+          <div class="line">Два коротких фильма<b>470 ₽</b></div>
+          <div class="line">«Орбита» с рекламой<b>718 ₽</b></div>
+        </div>
+      </div>
+      <small
+        >После исправления результат совпал с полным перебором для одного, двух
+        и трёх залов. Для рекламы мы проверили, что после каждого перехода
+        ресурсы сохраняются и остатки не уходят в минус.</small
+      >
+    </section>
+    <section>
+      <em>70 автоматических партий</em>
+      <h2>Какая стратегия продлевает аренду?</h2>
+      <div id="bars"></div>
       <p>
-        <b>Илья Востров</b><br />На этапе прототипа мне помогли замечания по
-        интерфейсу. Когда стало трудно понять, почему фильмы пересекаются, я
-        увидел, что одной правильной проверки мало. Шкала времени помогает
-        объяснить решение прямо в игре.
+        С расширением реклама добавила к средней итоговой кассе <b>26 176 ₽</b>.
+        Обе стратегии выиграли все десять партий.
       </p>
-      <p>
-        <b>Матвей Титор</b><br />В проектном формате мне полезнее всего было
-        проверить один и тот же пример в модели и в игре. Так легче понять,
-        почему остаток бюджета ещё не означает, что рекламу можно увеличить.
-      </p>
-      <p>
-        <a href="../gdd/">Мини-ГДД</a>　<a href="../release/">Игра</a>　<a
-          href="../ASSETS.md"
-          >Источники</a
-        >
-      </p>
+      <small
+        >Белая отметка показывает цель в 100 000 ₽. Для каждой стратегии
+        использовали одинаковые десять начальных значений генератора.
+        <a
+          target="_blank"
+          href="https://github.com/WillowRussia/The-last-sea/blob/main/release/BALANCE.md"
+          >Методика</a
+        ></small
+      >
+    </section>
+    <section class="paper">
+      <em>Команда / Работа над проектом</em>
+      <h2>Как мы разделили работу</h2>
+      <div class="cols">
+        <div>
+          <b>Илья Востров</b>
+          <p>Интерфейс и афиша</p>
+          <p>
+            После замечаний по прототипу я понял, почему игроки путались. Игра
+            верно находила пересечения, но я не показывал, где именно они
+            возникли.
+          </p>
+        </div>
+        <div>
+          <b>Матвей Титор</b>
+          <p>Реклама и экономика</p>
+          <p>
+            Мне помогло то, что на занятиях мы могли проверить формулу прямо в
+            игре. На примере с рекламой я увидел, как заканчиваются рабочие
+            часы, хотя в бюджете ещё есть деньги.
+          </p>
+        </div>
+      </div>
+      <small>Расчёты и игровые сценарии мы проверяли вместе.</small>
+    </section>
+    <section class="hero">
+      <div class="split">
+        <div>
+          <em>Последний сеанс / Релиз 0.2</em>
+          <h2>Что вы поставите завтра?</h2>
+          <p>
+            Во второй день два коротких фильма выигрывают 210 ₽. В дождь с
+            рекламой уже «Орбита» приносит на 248 ₽ больше.
+          </p>
+          <a href="../release/" target="_blank">Открыть кинотеатр →</a
+          ><small
+            ><a href="../gdd/">ГДД</a>　<a
+              href="https://github.com/WillowRussia/The-last-sea"
+              >Код проекта</a
+            >　<a href="../ASSETS.md">Источники</a></small
+          >
+        </div>
+      </div>
     </section>
   </main>
   <nav>
-    <button id="back">Назад</button><span id="counter"></span
-    ><button id="next">Далее</button>
+    <button id="back">← Назад</button><span id="counter"></span>
+    <div id="meter"><div id="fill"></div></div>
+    <button onclick="go(7)">Игра</button><button id="next">Далее →</button>
   </nav>
   <script src="../release/optimization.js"></script>
   <script src="../release/economy.js"></script>
@@ -568,7 +743,7 @@
       ["Расширение и реклама", 183535, 10],
     ];
     bars.innerHTML =
-      '<div class="row"><small>Стратегия</small><small>Средний остаток, ₽</small><strong>Касса, ₽</strong><strong>Победы</strong></div>' +
+      '<div class="row"><small>Стратегия</small><small>Средний остаток</small><strong>Касса, ₽</strong><strong>Победы</strong></div>' +
       results
         .map(
           ([name, v, w]) =>
@@ -588,7 +763,7 @@
     const mapCanvas = document.getElementById("city");
     function scene() {
       const box = slides[current].querySelector(".split");
-      if (!box) return;
+      if (!box) {fresh();return;}
       box.append(mapCanvas);
       fresh();
       if (current) {
@@ -601,7 +776,7 @@
         "aria-label",
         current ? "Три зала со всеми улучшениями вечером" : "Первый зал утром",
       );
-      zoomLevel = Math.min(1.65, mapCanvas.clientWidth / 410);
+      zoomLevel = Math.min(current ? 1.48 : 1.9, mapCanvas.clientWidth / 365);
       draw(0);
     }
     window.addEventListener("resize", scene);
@@ -613,6 +788,7 @@
       const f = slides[current].querySelector("iframe");
       if (f) play(stage);
       else document.querySelector("iframe").removeAttribute("src");
+      fill.style.width = ((current + 1) * 100) / slides.length + "%";
       scene();
       history.replaceState(null, "", "#" + (current + 1));
       counter.textContent = current + 1 + " / " + slides.length;
@@ -620,31 +796,127 @@
       next.disabled = current === slides.length - 1;
       window.scrollTo(0, 0);
     }
-    function order(x) {
-      const tickets = Math.min(18, 11 + 2 * x),
-        v = tickets * 50 - 140 - 12 * x;
-      none.setAttribute("aria-pressed", String(!x));
-      social.setAttribute("aria-pressed", String(!!x));
-      result.textContent =
-        "«Орбита» соберёт " +
-        tickets +
-        " зрителей. Вклад после затрат составит " +
-        v +
-        " ₽. " +
-        (v > 470
-          ? "Длинный фильм выгоднее на " + (v - 470)
-          : "Два коротких фильма выгоднее на " + (470 - v)) +
-        " ₽.";
+    const rub = (n) => Math.round(n).toLocaleString("ru-RU") + " ₽";
+    const line = (label, num) =>
+      '<div class="line"><span>' + label + "</span><b>" + num + "</b></div>";
+    function choose(a, b, pick) {
+      a.setAttribute("aria-pressed", !pick);
+      b.setAttribute("aria-pressed", !!pick);
     }
-    none.onclick = () => order(0);
-    social.onclick = () => order(3.5);
-    order(0);
+    function voteFor(pair) {
+      choose(longFilm, shortFilms, pair);
+      vote.textContent =
+        (pair ? "Верно! " : "Второй показ окупается. ") +
+        "«Орбита» приносит 560 ₽. Два коротких фильма приносят 21 × 50 − 280 = 770 ₽. Разница 210 ₽.";
+    }
+    longFilm.onclick = () => voteFor(false);
+    shortFilms.onclick = () => voteFor(true);
+    sold.oninput = () => {
+      const n = +sold.value,
+        v = n * 50 - 1780;
+      count.textContent = n + " из 36";
+      margin.textContent =
+        n +
+        " × 50 − 1 500 − 280 = " +
+        rub(v) +
+        ". " +
+        (v < 0
+          ? "Не хватает ещё " + (36 - n) + " бил."
+          : "Аншлаг! На возврат вложений в стройку осталось всего 20 ₽.");
+    };
+    sold.oninput();
+    let bellIndex = 0;
+    function bell(k) {
+      bellIndex = k;
+      steps.innerHTML = ["«Маяк»", "«Орбита»", "«Еноты»"]
+        .map((l, i) => line(l, i <= k ? ["360 ₽", "560 ₽", "410 ₽"][i] : "…"))
+        .join("");
+      reason.textContent = [
+        "F(1) = 360 ₽. «Маяк» освобождает зал в 13:00.",
+        "F(2) = max(360, 560) = 560 ₽. Пока лидирует «Орбита».",
+        "F(3) = max(560, 410 + 360) = 770 ₽. «Еноты» помещаются сразу после «Маяка».",
+      ][k];
+      advance.textContent =
+        k === 2 ? "Сначала" : "Добавить " + ["«Орбиту»", "«Енотов»"][k];
+    }
+    advance.onclick = () => bell((bellIndex + 1) % 3);
+    bell(0);
+    fresh();
+    function simplex(both) {
+      const first = move(quote(2, 2), 0),
+        q = both ? move(first, 1) : first;
+      const [x, y] = amounts(q),
+        ad = impact(q);
+      choose(net, board, both);
+      resources.innerHTML =
+        line("Бюджет", rub(ad.cost) + " из 112 ₽") +
+        line("Рабочие часы", 2 * x + y + " из 8") +
+        line("Зоны", x + y + " из 5") +
+        line(
+          "Прогноз прироста",
+          ad.reach.toLocaleString("ru-RU") + " из 7 мест",
+        );
+      boost.textContent =
+        "x = " +
+        x +
+        ", y = " +
+        y +
+        ". Прирост " +
+        rub(ad.reach * 50 - ad.cost) +
+        ".";
+      limit.textContent = both
+        ? "Вместо одной единицы рекламы в сетях берём две на щитах. Теперь заняты все зоны, а прогноз вырос на 36 ₽."
+        : "В бюджете осталось 64 ₽, но все восемь часов уже заняты. Можно ли получить больше за то же время?";
+    }
+    net.onclick = () => simplex(false);
+    board.onclick = () => simplex(true);
+    simplex(false);
+    function order(on) {
+      const q = move(quote(0, 15), 0),
+        ad = impact(q);
+      const n = demand(0, 15) + (on ? ad.reach : 0),
+        cost = on ? ad.cost : 0;
+      const v = n * 50 - 140 - cost,
+        pair = value(1, 15) + value(2, 15);
+      choose(none, social, on);
+      compare.innerHTML =
+        line("«Орбита»", rub(v)) + line("«Маяк» и «Еноты»", rub(pair));
+      equation.textContent =
+        "«Орбита» соберёт " +
+        n +
+        " зрителей. " +
+        n +
+        " × 50 − 140" +
+        (on ? " − " + cost : "") +
+        " = " +
+        rub(v) +
+        ".";
+      lead.textContent = "+" + rub(Math.abs(v - pair));
+      result.textContent =
+        v > pair
+          ? "Выигрывает «Орбита». Реклама заполнила все 18 мест."
+          : "Выигрывают два коротких фильма. Сможет ли реклама изменить выбор?";
+    }
+    none.onclick = () => order(false);
+    social.onclick = () => order(true);
+    order(false);
     back.onclick = () => go(current - 1);
     next.onclick = () => go(current + 1);
     document.onkeydown = (e) => {
+      if (e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey)
+        return;
       if (e.key === "ArrowRight") go(current + 1);
       if (e.key === "ArrowLeft") go(current - 1);
+      if (e.key === "Home") go(0);
+      if (e.key === "End") go(slides.length - 1);
     };
-    go((Number(location.hash.slice(1)) || 1) - 1);
+    go((parseInt(location.hash.slice(1)) || 1) - 1);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      setInterval(() => {
+        if (!document.hidden && slides[current].classList.contains("hero")) {
+          s.tick = (current ? 310 : 0) + ((performance.now() / 120) % 80);
+          draw(0);
+        }
+      }, 80);
   </script>
 </html>
