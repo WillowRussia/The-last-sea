@@ -54,13 +54,17 @@ const catalog = () =>
     .map((_, i) => i)
     .slice(0, 6 + Math.min(3, s.up.length + Math.floor(s.day / 10)) + 5 * (season(s.day + 1) - 1))
 const available = (d) => catalog().filter((i) => s.until[i] >= d)
-function demand(i, d, price = s.price) {
-  const [, h, , n] = films[i]
+function demand(i, d, price = s.price, h = startOf(i)) {
+  const n = films[i][3],
+    family = [2, 11, 15].includes(i)
+  const shift = (t) => (family ? (t < 12 ? 1 : t < 17 ? 3 : -4) : t < 12 ? -2 : t < 17 ? 0 : t < 21 ? 3 : 1)
+  const timing = shift(h) - shift(films[i][1])
   return Math.min(
     cap(),
     Math.max(
       0,
       n +
+        timing +
         trend(i, d) +
         [0, i === 2 ? 6 : 0, -3, 3, -2, i === 8 ? 7 : 0, 0, 0, i === 4 ? 8 : 0, 0][eventAt(d)] +
         has(2) +

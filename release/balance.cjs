@@ -28,23 +28,12 @@ function simulate() {
             .sort((a, b) => b[1] - a[1])
           s.plan = []
           for (const [i] of ids) if (compatible([...s.plan, i])) s.plan.push(i)
-        } else
-          s.plan = mode === 'fixed' ? pool.filter((i) => ids.includes(i)) : solve(ids, (i) => value(i), d).ids
-        if (mode === 'ads') {
-          let gain = 0
-          for (const i of s.plan) {
-            const q = quote(i)
-            q.rates.forEach((r, j) => {
-              const candidate = move(q, j),
-                a = impact(candidate),
-                g = a.reach * (s.price + has(1) * 9) - a.cost
-              if (g > gain) {
-                s.q = candidate
-                gain = g
-              }
-            })
-          }
+        } else if (mode === 'fixed') s.plan = pool.filter((i) => ids.includes(i))
+        else if (d <= 90) {
+          s.limits = mode === 'expand' ? [0] : []
+          adopt()
         }
+        if (s.day >= 3 && d <= 90) s.consent = evaluatePlan(d).key
         clock()(20000, 1)
       }
       results.push(s.cash)

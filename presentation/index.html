@@ -268,7 +268,7 @@
     .track:after {
       position: absolute;
       content: "";
-      left: 55%;
+      left: 36.25%;
       top: 0;
       bottom: 0;
       border-left: 2px solid white;
@@ -680,7 +680,7 @@
             aria-label="Демонстрационная партия. Строительство второго зала и добавление параллельного показа."
           ></video>
           <figcaption>
-            День 30. Строим второй зал и ставим «Маяк» одновременно с «Орбитой».
+            Запись версии 0.2. Строим второй зал и ставим «Маяк» одновременно с «Орбитой».
           </figcaption>
         </figure>
       </div>
@@ -744,9 +744,7 @@
           <div>
             <strong>Афиша на завтра</strong>
             <p>
-              В «Лицензиях» купите права на семь дней. В «Афише» нажмите на
-              фильм, чтобы добавить сеанс. В «Рекламе» выберите показ со
-              свободными местами.
+              В «Лицензиях» купите права на семь дней. В «Афише» выберите час старта. В «Рекламе» задайте общий бюджет, часы и зоны. Перед закрытием согласуйте афишу со Львом.
             </p>
           </div>
         </div>
@@ -796,73 +794,17 @@
     </section>
     <section class="paper">
       <em>Алгоритм 1 / Динамическое программирование</em>
-      <h2>Почему мы выбрали метод Беллмана</h2>
-      <div class="cols">
-        <div>
-          <p>
-            Один сеанс может принести больше любого другого, но меньше двух
-            вместе. Сортируем показы по времени окончания и каждый раз решаем,
-            пропустить сеанс или добавить его к лучшему совместимому расписанию.
-            Результаты для предыдущих показов используем повторно.
-          </p>
-          <b class="formula"
-            >F(0) = 0<br />F(j) = max{F(j − 1), v(j) + F(p(j))}</b
-          ><small
-            >v(j) учитывает расходы и рекламу. p(j) указывает на последний
-            показ, который успевает закончиться до начала сеанса j или ровно в
-            этот момент.</small
-          >
-        </div>
-        <div>
-          <div id="steps"></div>
-          <div class="actions">
-            <button id="advance">Следующий сеанс</button>
-          </div>
-          <output id="reason"></output>
-        </div>
-      </div>
-      <small
-        >Для нескольких залов алгоритм запоминает номер следующего предложения и
-        время освобождения каждого зала. Игрок видит эталон в отчёте после
-        закрытия.</small
-      >
-    </section>
-    <section>
-      <em>Алгоритм 2 / Симплекс-метод</em>
-      <h2>Как разделить бюджет между каналами?</h2>
-      <div class="cols">
-        <div>
-          <p>
-            У «Енотов» семь свободных мест. Доход и затраты линейно зависят от
-            объёма заказа. Симплекс-метод позволяет менять его, соблюдая все
-            четыре ограничения. Пусть x и y обозначают объёмы рекламы в соцсетях
-            и на щитах.
-          </p>
-          <b class="formula">Максимум 48x + 42y</b>
-          <details style="font-size: 0.77em">
-            <summary style="cursor: pointer; color: var(--muted)">
-              Ограничения модели
-            </summary>
-            Бюджет 12x + 28y ≤ 112, время 2x + y ≤ 8.<br />
-            Зоны x + y ≤ 5, места 1,2x + 1,4y ≤ 7.<br />
-            x ≥ 0, y ≥ 0.
-          </details>
-          <div class="actions">
-            <button id="net">Только сети</button
-            ><button id="board">Добавить щиты</button>
-          </div>
-          <output id="boost" aria-live="polite"></output>
-        </div>
-        <div>
-          <div id="resources"></div>
-          <small id="limit"></small>
-        </div>
-      </div>
-      <small
-        >При билете за 50 ₽ единица рекламы в сетях даёт 1,2 × 50 − 12 = 48 ₽.
-        Движок по минимальному допустимому отношению находит предел и выполняет
-        поворот симплекс-таблицы.
-      </small>
+<h2>Лев проверяет расписание по Беллману</h2>
+<div class="cols"><div><p>Брат директора владеет 49,9% кинотеатра. На второй день у «Орбиты» в 10 утра прогноз 14 зрителей, в 17 часов уже 18. Но чем тогда занять утро?</p>
+<p>Для набора фильмов и часа окончания алгоритм запоминает лучший вклад. Можно оставить час свободным или завершить в этот час один из фильмов. Для нескольких залов объединяем наборы без повторов.</p></div>
+<div><b>Пример для интервала 10:00–16:00</b><div id="steps"></div><div class="actions"><button id="advance">Следующий сеанс</button></div><output id="reason"></output></div></div>
+<small>С четвёртого дня Лев блокирует закрытие при отставании свыше 150 ₽ и 20% его прогноза. Можно принять замену, изменить план или заплатить четверть разницы, до 300 ₽.</small>
+</section>
+<section><em>Алгоритм 2 / Симплекс-метод</em>
+<h2>Один бюджет на два фильма</h2>
+<div class="cols"><div><p>Директор задаёт лимиты. Симплекс сам выбирает объём рекламы для каждой пары «фильм и канал». Доход и затраты линейны, а бюджет, часы и зоны общие.</p><p>У каждого фильма свой предел по свободным местам. Как только «Орбита» заполнится, деньги можно направить на «Дубль».</p></div>
+<div><div class="actions"><button id="net">Лимит 42 ₽</button><button id="board">Лимит 112 ₽</button></div><div id="resources"></div><output id="boost"></output><small id="limit"></small></div></div>
+<small>Показ на 15-й день. Цель состоит в максимизации дохода от дополнительных зрителей за вычетом расходов на рекламу.</small>
     </section>
     <section class="paper orbit">
       <em>День 15 / Дождь</em>
@@ -900,13 +842,12 @@
       </div>
       <h2>Сколько принесут семь свободных мест?</h2>
       <p>
-        В «Рекламе» выберите «Орбиту», увеличьте объём рекламы в сетях и
-        вернитесь к афише. Кнопки ниже выполняют эти действия в игре.
+        Попробуйте сменить час, распределить бюджет на два фильма и принять предложение Льва. Каждый пример запускается с исходной афиши.
       </p>
       <div class="actions">
         <button data-mode="base">Исходная афиша</button
-        ><button data-mode="ads">Выбрать «Орбиту»</button
-        ><button data-mode="boost">Купить рекламу за 42 ₽</button>
+        ><button data-mode="ads">Распределить 112 ₽</button
+        ><button data-mode="boost">Лимит 42 ₽</button><button data-mode="time">Выбор часа</button><button data-mode="lev">Принять план Льва</button>
       </div>
       <div class="screen"></div>
     </section>
@@ -1063,7 +1004,7 @@
       <h2>Какая стратегия продлевает аренду?</h2>
       <div id="bars"></div>
       <p>
-        С расширением реклама добавила к средней итоговой кассе <b>26 176 ₽</b>.
+        С расширением реклама добавила к средней итоговой кассе <b>23 332 ₽</b>.
         Обе стратегии выиграли все десять партий.
       </p>
       <small
@@ -1104,7 +1045,7 @@
     <section class="hero">
       <div class="split">
         <div>
-          <em>Последний сеанс / Релиз 0.2</em>
+          <em>Последний сеанс / Релиз 0.3</em>
           <h2>Что вы поставите завтра?</h2>
           <p>
             В начале у вас был один зал на 18 мест. Теперь можно показать три
@@ -1128,20 +1069,20 @@
     <div id="meter"><div id="fill"></div></div>
     <button onclick="go(8)">Сценарии</button><button id="next">Далее →</button>
   </nav>
-  <script src="../release/optimization.js"></script>
-  <script src="../release/economy.js"></script>
-  <script src="../release/engine.js"></script>
-  <script src="../release/map.js"></script>
+  <script src="../release/optimization.js?v=503"></script>
+  <script src="../release/economy.js?v=503"></script>
+  <script src="../release/engine.js?v=503"></script>
+  <script src="../release/map.js?v=503"></script>
   <script>
     const sequences = {
       start: [],
       base: [],
-      ads: ["tab 3", "target 0"],
-      boost: ["tab 3", "target 0", "pivot 0", "tab 1"],
+      ads: ["tab 3","limit 112"], time:["edit 0"],lev:["adopt"],
+      boost: ["tab 3", "limit 42", "tab 1"],
       build: ["build", "tab 1", "film 1"],
-      flyers: ["build", "tab 3", "target 0"],
+      flyers: ["build", "tab 3"],
       triple: ["film 1", "film 9"],
-      radio: ["tab 3", "target 0"],
+      radio: ["tab 3"],
       district: ["tab 6"],
       tasks: ["tab 7"],
     };
@@ -1192,13 +1133,13 @@
       openStage(buttons[0]);
     }
     const results = [
-      ["Одна афиша", -733, 0],
-      ["Случайный выбор", 66202, 0],
-      ["Жадный выбор", 92870, 0],
-      ["Один зал", 94840, 0],
-      ["Выборочные права", 97385, 1],
-      ["Расширение", 157359, 10],
-      ["Расширение и реклама", 183535, 10],
+      ["Одна афиша", -569, 0],
+      ["Случайный выбор", 88679, 1],
+      ["Жадный выбор", 90890, 0],
+      ["Один зал", 180273, 10],
+      ["Выборочные права", 163810, 10],
+      ["Расширение", 262135, 10],
+      ["Расширение и реклама", 285467, 10],
     ];
     bars.innerHTML =
       '<div class="row"><small>Стратегия</small><small>Средний остаток</small><strong>Касса, ₽</strong><strong>Победы</strong></div>' +
@@ -1208,9 +1149,9 @@
             '<div class="row"><span>' +
             name +
             '</span><div class="track"><i style="margin-left:' +
-            (5 + Math.min(0, v) / 2000) +
+            (5 + Math.min(0, v) / 3200) +
             "%;width:" +
-            Math.abs(v) / 2000 +
+            Math.abs(v) / 3200 +
             '%"></i></div><strong>' +
             v.toLocaleString("ru-RU") +
             "</strong><b>" +
@@ -1329,37 +1270,20 @@
     bell(0);
     fresh();
     function simplex(both) {
-      const first = move(quote(2, 2), 0),
-        q = both ? move(first, 1) : first;
-      const [x, y] = amounts(q),
-        ad = impact(q);
-      choose(net, board, both);
-      resources.innerHTML =
-        line("Бюджет", rub(ad.cost) + " из 112 ₽") +
-        line("Рабочие часы", 2 * x + y + " из 8") +
-        line("Зоны", x + y + " из 5") +
-        line(
-          "Прогноз прироста",
-          ad.reach.toLocaleString("ru-RU") + " из 7 мест",
-        );
-      boost.textContent =
-        "x = " +
-        x +
-        ", y = " +
-        y +
-        ". Прирост " +
-        rub(ad.reach * 50 - ad.cost) +
-        ".";
-      limit.textContent = both
-        ? "Вместо одной единицы рекламы в сетях берём две на щитах. Теперь заняты все зоны, а прогноз вырос на 36 ₽."
-        : "В бюджете осталось 64 ₽, но все восемь часов уже заняты. Можно ли получить больше за то же время?";
+ fresh();
+      s.limits=[both?112:42]
+      const a=allocate([0,3],15)
+      choose(net,board,both)
+      resources.innerHTML=line("Орбита",rub(a.by[0].cost))+line("Дубль",rub(a.by[3].cost))+line("Часы",a.used[1]+" из 8")+line("Свободный бюджет",rub(s.limits[0]-a.cost))
+      boost.textContent="Прирост "+rub(a.gain)
+      limit.textContent=both?"Деньги остались, но все рабочие часы заняты.":"Семь дополнительных зрителей заполняют зал «Орбиты»."
     }
     net.onclick = () => simplex(false);
     board.onclick = () => simplex(true);
     simplex(false);
     function order(on) {
-      const q = move(quote(0, 15), 0),
-        ad = impact(q);
+ fresh();
+      s.limits=[42]; const ad=allocate([0,3],15).by[0];
       const n = demand(0, 15) + (on ? ad.reach : 0),
         cost = on ? ad.cost : 0;
       const v = n * 50 - 140 - cost,

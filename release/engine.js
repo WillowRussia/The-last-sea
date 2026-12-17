@@ -3,6 +3,8 @@ function fresh(seed = 12) {
   s = {
     seed,
     world: seed,
+    times: {},
+    limits: [],
     openings: [1],
     awards: {},
     actions: {},
@@ -33,32 +35,36 @@ function openDay() {
   s.start = s.cash
   s.moves = 0
   s.plan = s.plan.filter((i) => available(d).includes(i))
-  s.review = recap(available(d), s.plan, d)
-  s.ref = best(available(d), (i) => adjusted(i, d), d)
+  const vote = evaluatePlan(d)
+  const { alt, ad } = vote
+  s.ref = vote.total
+  s.review = {
+    plan: s.plan.slice(),
+    times: vote.times,
+    optimal: alt.ids,
+    altTimes: alt.times,
+    ad: { ...ad, channels: ad.mix },
+    penalty: s.risk || 0,
+  }
+  if (s.risk) book('Лев · компенсация риска', -s.risk)
+  delete s.risk
+  delete s.consent
+  s.debate = false
   const assignment = rooms(s.plan, d)
-  s.base = 0
-  s.adCost = 0
+  s.base = vote.base
+  s.adCost = ad.cost
   s.adGain = 0
   s.adActual = 0
-  s.adRef = 0
+  s.adRef = ad.gain
   s.shows = s.plan.map((i) => {
-    const [, a, b] = films[i],
-      n = demand(i, d),
-      ad = s.q?.i === i ? impact(s.q) : { cost: 0, reach: 0 }
-    s.base += adjusted(i, d)
-    s.adCost += ad.cost
-    const extra = Math.min(cap() - n, ad.reach)
-    s.adGain += extra * (s.price + 9 * has(1) + 5 * has(5))
+    const a = startOf(i),
+      b = endOf(i),
+      n = demand(i, d)
+    const extra = Math.min(cap() - n, ad.by[i]?.reach || 0)
+    s.adGain += extra * unitIncome()
     const noise = ((Math.imul((s.world + d * 7919 + i * 137) >>> 0, 2654435761) >>> 0) % 5) - 2
-    if (ad.cost) {
-      const unit = s.price + 9 * has(1) + 5 * has(5)
-      const tickets = (x) => Math.min(cap(), Math.max(0, Math.round(n + x + noise)))
-      s.adActual = (tickets(extra) - tickets(0)) * unit - ad.cost
-      s.adRef = adBest(quote(i, d), unit)
-      const channels = amounts(s.q).slice(0, s.q.rates.length),
-        rest = amounts(s.q).slice(s.q.rates.length)
-      s.review.ad = { i, channels, rest, reach: ad.reach, extra, cost: ad.cost }
-    }
+    const tickets = (x) => Math.min(cap(), Math.max(0, Math.round(n + x + noise)))
+    s.adActual += (tickets(extra) - tickets(0)) * unitIncome()
     return {
       i,
       room: assignment[i],
@@ -74,6 +80,7 @@ function openDay() {
       tickets: [],
     }
   })
+  s.adActual -= s.adCost
   if (s.adCost) book('Реклама', -s.adCost)
   s.plan = s.plan.filter((i) => s.until[i] > d)
   s.q = null
@@ -89,6 +96,14 @@ function openDay() {
 }
 function step() {
   if (s.end) return
+  if (s.tick === 399 && s.day >= 3 && s.day < 90) {
+    const vote = evaluatePlan(s.day + 1)
+    if (vote.penalty && s.consent !== vote.key) {
+      s.debate = true
+      return
+    }
+    s.risk = vote.penalty
+  }
   const t = ++s.tick
   for (const p of s.people) {
     const f = s.shows[p.k]
@@ -125,6 +140,7 @@ function step() {
         s.log.filter((x) => x[0] === s.day && x[3] > 0).reduce((n, x) => n + x[3], 0) -
         rent(s.day) -
         s.adCost -
+        (s.review.penalty || 0) -
         s.shows.reduce((n, f) => n + f.cost, 0)
     }
     s.reports.unshift({
@@ -137,7 +153,7 @@ function step() {
       base: s.base,
       actual: s.adActual,
       limit: s.adRef,
-      ads: Math.round(s.adGain - s.adCost),
+      ads: s.adRef,
       noise: Math.round(sold - s.shows.reduce((n, f) => n + f.n + f.extra, 0)),
     })
     if (s.day === 90)
@@ -155,6 +171,10 @@ function clock() {
     remainder += ms * speed
     while (remainder >= 50) {
       step()
+      if (s.debate || s.end) {
+        remainder = 0
+        break
+      }
       remainder -= 50
     }
   }
@@ -163,6 +183,9 @@ const encode = () => JSON.stringify(s)
 function restore(data) {
   s = JSON.parse(data)
   s.openings ??= [1, 31, 61].filter((x) => x <= s.day + 1)
+  s.times ??= {}
+  s.limits ??= []
+  s.q = null
   s.awards ??= {}
   s.actions ??= {}
   s.saved = s.saved.map((x) => (Array.isArray(x) ? { h: Math.max(...x.map((i) => films[i][2])), ids: x } : x))

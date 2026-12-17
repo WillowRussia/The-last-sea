@@ -10,7 +10,7 @@ const btn = (a, t, on = false, off = false) =>
   t +
   '</button>'
 const title = (i) => films[i][0].split(' ·')[0],
-  label = (i) => title(i) + ' ' + films[i][1] + '–' + films[i][2]
+  label = (i) => title(i) + ' ' + startOf(i) + '–' + endOf(i)
 const list = (a, fn) => a.map(fn).join(''),
   sum = (a) => a.reduce((n, i) => n + adjusted(i), 0)
 let tab = -1,
@@ -35,9 +35,11 @@ try {
     fresh()
     s.openings = [1, 31, 61].filter((x) => x <= demo)
     s.day = demo === 30 ? 30 : demo - 1
+    s.limits = [0]
     s.cash = 20000
     s.until = films.map(() => demo + 5)
     openDay()
+    if (demo !== 15) s.limits = []
     speed = 0
     tab = demo === 30 ? 4 : 1
     s.saved = [
@@ -48,7 +50,7 @@ try {
       demo === 30
         ? 'У вас 20 000 ₽. Постройте зал, добавьте одновременный сеанс в афишу и нажмите «Играть».'
         : demo === 15
-          ? 'Сравните утро до 16:00. В рекламе выберите «Орбиту», увеличьте сети и вернитесь к афише.'
+          ? 'Сравните утро до 16:00. Задайте бюджет 42 ₽ в рекламе и вернитесь к афише.'
           : 'Добавьте пересекающиеся показы. Игра распределит их по залам.'
   } else if (data) {
     restore(data)
@@ -94,7 +96,11 @@ function cinema() {
         'Зал ' +
         f.room +
         ' · ' +
-        label(f.i) +
+        title(f.i) +
+        ' ' +
+        (8 + f.a / 25) +
+        '–' +
+        (8 + f.b / 25) +
         ' · ' +
         f.sold +
         '/' +
@@ -135,22 +141,126 @@ function feedback() {
 let boundary = 16
 const namesOf = (a) => a.map(title).join(' + ') || 'пусто'
 const signed = (n) => (n > 0 ? '+' + n : String(n))
-function board() {
-  const a = s.plan,
-    d = s.day + 1,
-    part = prefix(a, boundary)
-  const options = available(d).sort((i, j) => films[i][1] - films[j][1])
-  const assigned = rooms(a, d)
-  const bar = (i) =>
-    '<span style="left:' +
-    (films[i][1] - 8) * 6.25 +
-    '%;width:' +
-    (films[i][2] - films[i][1]) * 6.25 +
-    '%">' +
-    title(i) +
-    '</span>'
+let editing = -1
+function lineup(ids, times) {
   return (
-    (demo ? '<small>Демонстрация · отдельная партия</small><br>' : '') +
+    ids
+      .slice()
+      .sort((i, j) => times[i] - times[j])
+      .map((i) => title(i) + ' ' + times[i] + '–' + (times[i] + lengthOf(i)))
+      .join(', ') || 'нет показов'
+  )
+}
+function explain(v) {
+  const d = s.day + 1
+  const moved = v.alt.ids.find(
+    (i) =>
+      s.plan.includes(i) &&
+      startOf(i) !== v.alt.times[i] &&
+      demand(i, d, s.price, v.alt.times[i]) > demand(i, d),
+  )
+  if (moved !== undefined)
+    return (
+      'Сдвинь «' +
+      title(moved) +
+      '» с ' +
+      startOf(moved) +
+      ':00 на ' +
+      v.alt.times[moved] +
+      ':00. Без рекламы придут ' +
+      demand(moved, d, s.price, v.alt.times[moved]) +
+      ' вместо ' +
+      demand(moved, d) +
+      '.'
+    )
+  const add = v.alt.ids.find((i) => !s.plan.includes(i))
+  if (add !== undefined)
+    return (
+      'Поставь «' +
+      title(add) +
+      '» в ' +
+      v.alt.times[add] +
+      ':00. Прогноз без рекламы — ' +
+      demand(add, d, s.price, v.alt.times[add]) +
+      ' чел. Я уже проверил пересечения.'
+    )
+  return 'Если переставить сеансы, можно лучше использовать часы высокого спроса.'
+}
+function partner(v) {
+  const issue = v.penalty && s.consent !== v.key
+  return (
+    '<div class="partner"><b>Лев · брат и совладелец 49,9%</b><p>' +
+    (issue
+      ? 'Не согласен. Теряем ' + v.gap + ' ₽. '
+      : v.penalty
+        ? 'Ты берёшь риск на себя. '
+        : 'Я согласен. ') +
+    'Твой прогноз ' +
+    v.base +
+    ' ₽, мой ' +
+    v.total +
+    ' ₽ до аренды.</p>' +
+    (v.gap > 0
+      ? '<p>' +
+        explain(v) +
+        '</p><p>' +
+        lineup(v.alt.ids, v.alt.times) +
+        '</p>' +
+        btn('adopt', 'Принять афишу Льва · +' + v.gap + ' ₽', true)
+      : 'Лучше при текущих условиях не нашёл.') +
+    (issue ? btn('insist', 'Оставить свою · −' + v.penalty + ' ₽') : '') +
+    (s.debate && !issue ? btn('resumeDay', 'Закрыть день', true) : '') +
+    '<details><summary>Как договориться?</summary>С 4-го дня я останавливаю закрытие, если разница больше 150 ₽ и 20% моего прогноза. Исправь время, рекламу или состав. Если настаиваешь, при открытии спишем четверть разницы, до 300 ₽. По Беллману я сравниваю все часы и доступные фильмы при текущем распределении рекламы, затем пересчитываю рекламу для своей афиши.</details></div>'
+  )
+}
+function optionsFor(i, d) {
+  const selected = s.plan.includes(i)
+  const slots = Array.from({ length: 15 - lengthOf(i) }, (_, k) => 10 + k)
+  const pick =
+    editing === i
+      ? '<div class="schedule">' +
+        list(slots, (h) => {
+          const prev = s.times[i]
+          s.times[i] = h
+          const ok = compatible(selected ? s.plan : [...s.plan, i], d)
+          if (prev === undefined) delete s.times[i]
+          else s.times[i] = prev
+          return btn(
+            'slot ' + (100 * i + h),
+            h +
+              '–' +
+              (h + lengthOf(i)) +
+              '<br>' +
+              demand(i, d, s.price, h) +
+              ' чел.' +
+              (ok ? '' : ' · занято'),
+            h === startOf(i) && selected,
+            !ok,
+          )
+        }) +
+        '</div>'
+      : ''
+  return (
+    '<div class="slot">' +
+    btn('film ' + i, (selected ? '− ' : '+ ') + label(i), selected) +
+    btn('edit ' + i, 'Время · ' + lengthOf(i) + ' ч', editing === i) +
+    '<br><small>' +
+    demand(i, d) +
+    ' чел. без рекламы · ' +
+    adjusted(i, d) +
+    ' ₽</small>' +
+    pick +
+    '</div>'
+  )
+}
+function board() {
+  if (s.day >= 90) return 'Последний день. Все сеансы уже назначены.'
+  const d = s.day + 1,
+    a = s.plan,
+    v = evaluatePlan(d),
+    assigned = rooms(a, d),
+    part = prefix(a, boundary)
+  return (
     '<b>Завтра, день ' +
     d +
     ' · ' +
@@ -161,62 +271,64 @@ function board() {
     s.price +
     ' ₽ · показ ' +
     fee(d) +
-    ' ₽<p>Завтра залов: ' +
+    ' ₽<br>Залов: ' +
     halls(d) +
     ' · аренда ' +
     rent(d) +
-    ' ₽</p><div class=hours>08 <span>12</span><span>16</span><span>20</span>24</div>' +
+    ' ₽' +
+    '<div class=hours>08 <span>12</span><span>16</span><span>20</span>24</div>' +
     Array.from(
       { length: halls(d) },
       (_, k) =>
         '<div class=track>' +
         list(
           a.filter((i) => assigned[i] === k + 1),
-          bar,
+          (i) =>
+            '<span style="left:' +
+            (startOf(i) - 8) * 6.25 +
+            '%;width:' +
+            lengthOf(i) * 6.25 +
+            '%">' +
+            title(i) +
+            '</span>',
         ) +
-        '<i style="left:' +
-        (boundary - 8) * 6.25 +
-        '%"></i></div>',
+        '</div>',
     ).join('') +
-    '<small>Повтор до конца прав · нажмите фильм, чтобы добавить или снять</small><div class=cards>' +
-    list(options, (i) =>
-      btn(
-        'film ' + i,
-        (a.includes(i) ? '− ' : '+ ') + label(i) + '<br>' + demand(i, d) + ' чел. · ' + adjusted(i, d) + ' ₽',
-        a.includes(i),
-      ),
-    ) +
-    '</div>' +
-    btn('tab 2', '+ Прокат') +
-    btn('tab 3', 'Реклама') +
+    '<b>После аренды и рекламы ' +
+    signed(v.base - rent(d)) +
+    ' ₽</b>' +
+    (d >= 4 ? partner(v) : '<p>Лев проверяет расписание с 4-го дня.</p>') +
+    btn('tab 3', 'Реклама · ' + v.ad.cost + ' ₽') +
+    btn('tab 2', 'Лицензии') +
     btn('clear', 'Снять всё') +
-    (s.q ? btn('tab 3', title(s.q.i) + ' · охват +' + round(impact(s.q).reach)) : '') +
-    '<p>Прогноз после аренды и рекламы <b>' +
-    signed(sum(a) - rent(d)) +
-    ' ₽</b></p><hr><b>Сравнить варианты до выбранного часа</b><br>' +
+    '<p>Нажмите «Время», чтобы выбрать час и сразу поставить фильм. «+» добавляет сеанс в предложенное время, «−» снимает его. Вечером растёт спрос на взрослые фильмы, днём на семейные.</p>' +
+    list([...a, ...available(d).filter((i) => !a.includes(i))], (i) => optionsFor(i, d)) +
+    '<hr><b>Сохранить часть афиши</b><br>' +
     list(
-      [...new Set(options.map((i) => films[i][2]))].sort((a, b) => a - b),
+      [...new Set(a.map(endOf).concat(16))].sort((a, b) => a - b),
       (h) => btn('until ' + h, h + ':00', boundary === h),
     ) +
     '<p>' +
     namesOf(part) +
     ' · ' +
     sum(part) +
-    ' ₽ до аренды, с учётом рекламы</p>' +
+    ' ₽</p>' +
     btn('keep', 'Запомнить до ' + boundary + ':00', false, !part.length) +
     btn('wipe', 'Снять эту часть', false, !part.length) +
-    '<p><small>Анна · Меняйте утро. Вечер сохранится.</small></p>' +
-    list(s.saved, (x, j) => {
-      const h = x.h,
-        ids = x.ids,
-        diff = sum(ids) - sum(prefix(a, h))
-      return (
-        '<div>' +
-        btn('load ' + j, 'До ' + h + ' · ' + namesOf(ids) + ' · ' + sum(ids) + ' ₽ (' + signed(diff) + ')') +
+    list(
+      s.saved,
+      (x, j) =>
+        '<p>' +
+        btn(
+          'load ' + j,
+          'До ' +
+            x.h +
+            ' · ' +
+            lineup(x.ids, x.times || Object.fromEntries(x.ids.map((i) => [i, films[i][1]]))),
+        ) +
         btn('drop ' + j, '×') +
-        '</div>'
-      )
-    })
+        '</p>',
+    )
   )
 }
 function licenses() {
@@ -230,9 +342,8 @@ function licenses() {
         '<p>' +
         films[i][0] +
         ' · ' +
-        films[i][1] +
-        '–' +
-        films[i][2] +
+        lengthOf(i) +
+        ' ч' +
         '<br>' +
         btn(
           'renew ' + i,
@@ -248,131 +359,115 @@ function licenses() {
   )
 }
 const round = (x) => Math.round(x * 100) / 100
+function breakdown(ad) {
+  return Object.entries(ad.by)
+    .map(
+      ([id, a]) =>
+        '<p><b>' +
+        title(+id) +
+        '</b> · +' +
+        round(a.reach) +
+        ' зр. · ' +
+        round(a.cost) +
+        ' ₽<br>' +
+        a.mix
+          .map((x, j) => (x > 1e-6 ? media[j] + ' × ' + round(x) : ''))
+          .filter(Boolean)
+          .join(', ') +
+        '</p>',
+    )
+    .join('')
+}
 function ads() {
-  const q = s.q
-  let html =
-    'Каналов завтра: ' +
-    (1 + season(s.day + 1)) +
-    '. Выберите показ. При смене цели или цены заказ сбросится.<p>' +
-    list(s.plan, (i) =>
-      btn('target ' + i, label(i) + ' · свободно ' + (cap() - demand(i, s.day + 1)), q?.i === i),
-    ) +
-    '</p>'
-  if (!q) return html + (s.plan.length ? 'Выберите фильм.' : btn('tab 1', 'Сначала добавьте показ'))
-  const a = amounts(q),
-    names = [...media.slice(0, q.rates.length), 'Бюджет ₽', 'Часы', 'Зоны', 'Места']
+  if (s.day >= 90) return 'Кампания завершается сегодня.'
+  if (s.day < 2) return 'Продвижение доступно для показов с 3-го дня.'
+  const ad = evaluatePlan(s.day + 1).ad
   return (
-    html +
-    list(q.rates, (r, j) => media[j] + ' · ' + prices[j] + ' ₽ / ' + hours[j] + ' ч / ' + r + ' чел.<br>') +
-    '<p>Изменение вклада в афише <b>' +
-    signed(bonus(q.i, s.day + 1)) +
-    ' ₽</b></p>' +
-    btn('tab 1', 'Сравнить афишу') +
-    '<p>Заказ · ' +
-    impact(q).cost +
-    ' ₽ · охват +' +
-    round(impact(q).reach) +
-    '</p>' +
-    '<div class=cards>' +
-    list(
-      a,
-      (x, i) =>
-        '<div>' + names[i] + ' <b>' + round(x) + '</b> ' + (x < 1e-6 && i > 1 ? '· предел' : '') + '</div>',
-    ) +
-    '</div>' +
-    '<p>Анна · Увеличьте охват или освободите ресурс. Ходов ' +
-    (4 - s.moves) +
-    '</p>' +
-    list(names, (name, j) => {
-      const next = move(q, j)
-      if (!next) return ''
-      const changes = amounts(next)
-        .map((v, k) => round(v - a[k]))
-        .map((v, k) => (v ? names[k] + (v > 0 ? ' +' : ' ') + v : ''))
-        .filter(Boolean)
-      return btn(
-        'pivot ' + j,
-        '↑ ' + name + ' · ' + (changes.join(' / ') || 'смена ограничения'),
-        false,
-        s.moves >= 4,
+    '<b>Общая кампания на день ' +
+    (s.day + 1) +
+    '</b><p>Задайте пределы. Симплекс сам распределяет ресурсы между всеми показами, учитывая свободные места. Лимиты сохраняются. Списание при открытии.</p>' +
+    list(['Бюджет, ₽', 'Часы', 'Зоны'], (name, k) => {
+      const max = [112, 8 + 4 * has(6), 5 + 3 * has(7)][k]
+      return (
+        '<div class="slot">' +
+        name +
+        ' · ' +
+        round(ad.used[k]) +
+        ' из ' +
+        ad.limits[k] +
+        '<br>' +
+        list(
+          [
+            ...new Set(
+              [
+                0,
+                Math.floor(max / 2),
+                max,
+                ad.limits[k] - 1,
+                ad.limits[k] + 1,
+                ...(k ? [] : [42, 84]),
+              ].filter((v) => v >= 0 && v <= max),
+            ),
+          ].sort((a, b) => a - b),
+          (x) => btn('limit ' + (k * 1000 + x), x === max ? 'Макс. ' + x : String(x), x === ad.limits[k]),
+        ) +
+        '</div>'
       )
     }) +
-    btn('cancel', 'Отменить заказ')
+    '<p><b>Расход ' +
+    ad.cost +
+    ' ₽ · прирост ' +
+    signed(ad.gain) +
+    ' ₽</b></p>' +
+    btn('tab 1', 'К расписанию') +
+    (s.plan.length ? breakdown(ad) : 'Сначала добавьте сеансы.') +
+    '<hr>' +
+    media
+      .slice(0, ad.mix.length)
+      .map((m, j) => m + ' · ' + prices[j] + ' ₽ / ' + hours[j] + ' ч · заказ ' + round(ad.mix[j]))
+      .join('<br>') +
+    '<p>Ноль означает, что выгоднее направить ресурс другому фильму или оставить его в запасе.</p>'
   )
 }
 function audit(r) {
   if (!r) return 'После закрытия здесь появится разбор дня.'
-  const a = r.review,
-    ad = a?.ad,
-    g = a?.change
-  const constraints = ['деньги', 'часы', 'зоны', 'места']
-  let out = '<p><b>День ' + r.day + ' · ' + signed(r.net) + ' ₽</b> · ' + r.sold + ' бил.</p>'
-  if (!a) return out
-  out +=
-    'Поступления ' +
+  const a = r.review
+  let out =
+    '<p><b>День ' +
+    r.day +
+    ' · ' +
+    signed(r.net) +
+    ' ₽</b> · ' +
+    r.sold +
+    ' бил.</p>Поступления ' +
     (r.net + r.expenses) +
     ' ₽ · расходы ' +
     r.expenses +
-    ' ₽<hr><b>Афиша · ' +
-    r.base +
-    ' из ' +
-    r.ref +
-    ' ₽</b><p>' +
-    namesOf(a.plan) +
-    '</p>'
-  if (g && r.ref > r.base) {
-    out +=
-      'До ' +
-      g.h +
-      ':00 вместо «' +
-      namesOf(g.chosen) +
-      '» можно было поставить «' +
-      namesOf(g.alt) +
-      '» и получить ещё ' +
-      g.gap +
-      ' ₽ за день.'
-  } else out += 'Вы собрали лучший прогноз при этих правах и цене.'
-  out +=
-    '<details><summary>Как сравнивал Беллман</summary>Для каждого фильма сравниваем два пути. Оставить прежнюю афишу или присоединить фильм к лучшему варианту до его начала. Вчера лучший набор был ' +
-    a.optimal.map((i) => title(i) + ' (' + a.weights[i] + ' ₽)').join(' + ') +
-    '. Учитываем заказ только если фильм остался в афише. Аренду не вычитаем.</details><hr>'
-  if (ad) {
-    const tight = ad.rest.map((v, k) => (v < 1e-6 ? constraints[k] : '')).filter(Boolean)
-    out +=
-      '<b>Продвижение · ' +
-      title(ad.i) +
-      '</b><br>' +
-      ad.channels.map((v, k) => media[k] + ' ' + round(v)).join(' · ') +
-      ' · потрачено ' +
-      ad.cost +
-      ' ₽. Ограничили ' +
-      tight.join(', ') +
-      '.<p>Прогноз ' +
-      r.ads +
-      ' ₽ · предел ' +
-      r.limit +
-      ' ₽ · эффект ' +
-      signed(r.actual) +
-      ' ₽.</p>' +
-      (ad.extra < ad.reach
-        ? 'Спрос вырос, часть охвата упёрлась в места. '
-        : r.limit > r.ads
-          ? 'Другой обмен ресурсов мог дать ещё ' + (r.limit - r.ads) + ' ₽. '
-          : 'План достиг расчётного предела. ') +
-      '<details><summary>Как оценивали рекламу</summary>Симплекс-переход увеличивает выбранный ресурс до первой границы. Предел вычислен по вершинам для того же фильма. Эффект сравнивает продажи с тем же спросом без заказа за вычетом расходов на рекламу. Услуги оценены на момент открытия.</details>'
-  } else out += 'Рекламу не заказывали.'
+    ' ₽'
+  if (!a?.times) return out
   return (
     out +
-    '<p>Спрос, аншлаги и округление · ' +
+    '<hr>Ваша афиша · ' +
+    r.base +
+    ' ₽<p>' +
+    lineup(a.plan, a.times) +
+    '</p><b>Лев · ' +
+    r.ref +
+    ' ₽</b><p>' +
+    lineup(a.optimal, a.altTimes) +
+    '</p>Компенсация за риск ' +
+    a.penalty +
+    ' ₽<hr>Реклама · расход ' +
+    a.ad.cost +
+    ' ₽, прогноз ' +
+    signed(r.ads) +
+    ' ₽, факт ' +
+    signed(r.actual) +
+    ' ₽' +
+    breakdown(a.ad) +
+    '<small>Отклонение от ожидаемого числа продаж ' +
     signed(r.noise) +
-    ' зр. к прогнозу.</p>' +
-    (r.net < 0
-      ? r.ref < r.review.rent
-        ? 'Даже лучшая афиша по текущей цене без рекламы не окупала аренду. Проверьте стоимость билета и репертуар.'
-        : r.review.invest > -r.net
-          ? 'Минус дня связан с покупками прав и улучшений на ' + r.review.invest + ' ₽.'
-          : 'Расходы превысили поступления. Сверьте покупки и аренду в журнале.'
-      : '')
+    ' зр.</small>'
   )
 }
 let reportDay = 0
@@ -472,7 +567,7 @@ function render() {
                   (s.reports[0].ref - s.reports[0].base) +
                   ' ₽. Разбор в отчётах.'
                 : s.day === 3
-                  ? 'На щите можно привлечь зрителей на один показ.'
+                  ? 'Задайте общие лимиты рекламы и согласуйте афишу с братом Львом.'
                   : s.day === 4
                     ? 'Буфет приносит доход с каждого билета.'
                     : 'Завтра ' +
@@ -482,7 +577,8 @@ function render() {
                       ' · аренда ' +
                       rent(s.day + 1) +
                       ' ₽'))
-  if (!speed && !s.end)
+  if (s.debate) anna.innerHTML = btn('tab 1', 'Лев ждёт согласования афиши', true)
+  if (!speed && !s.end && !s.debate)
     anna.innerHTML = '<b>Ⅱ Пауза</b> · Настройте завтрашний день и нажмите «▶ Играть».<br>' + anna.innerHTML
   anna.innerHTML += coach()
   const navText =
@@ -554,6 +650,7 @@ document.onclick = (e) => {
     lastSale = 0
     untilTime = 0
     welcome()
+    editing = -1
     boundary = 16
     reportDay = 0
     advance = clock()
@@ -573,8 +670,7 @@ document.onclick = (e) => {
   if (a === 'price' && s.price !== i) {
     s.actions.price = true
     s.price = i
-    if (s.q) msg = 'Цена изменилась. Рекламный заказ снят.'
-    s.q = null
+    msg = 'Цена изменилась. Реклама пересчитана.'
   }
   if (a === 'build' && construct()) {
     msg =
@@ -582,7 +678,6 @@ document.onclick = (e) => {
     chime([196, 294, 392, 587], 0.07, 0.23, 0.13)
   }
   if (a === 'buy') {
-    if (s.q) msg = 'Условия изменились. Обновите рекламный заказ.'
     buy(i)
     chime([196, 294, 392])
   }
@@ -591,23 +686,71 @@ document.onclick = (e) => {
     s.actions.renew = true
     msg = 'Права на «' + title(i) + '» до дня ' + s.until[i] + '. Добавьте показ в афишу.'
   }
+  if (a === 'edit') {
+    editing = editing === i ? -1 : i
+    speed = 0
+    msg = ''
+  }
+  if (a === 'slot') {
+    const id = Math.floor(i / 100),
+      h = i % 100,
+      old = { ...s.times }
+    s.times[id] = h
+    const plan = s.plan.includes(id) ? s.plan : [...s.plan, id]
+    if (available(s.day + 1).includes(id) && compatible(plan)) {
+      s.plan = plan
+      editing = -1
+      msg = label(id) + ' · время сохранено'
+    } else {
+      s.times = old
+      msg = 'Это время занято'
+    }
+  }
+  if (a === 'limit') {
+    s.limits[Math.floor(i / 1000)] = i % 1000
+    s.actions.exchange = !!s.actions.pivot
+    s.actions.pivot = true
+    speed = 0
+  }
+  if (a === 'adopt' || a === 'insist' || a === 'resumeDay') {
+    if (a === 'adopt') adopt()
+    const v = evaluatePlan(s.day + 1)
+    if (a === 'insist') s.consent = v.key
+    msg =
+      a === 'adopt'
+        ? 'Расписание Льва принято. Реклама пересчитана.'
+        : a === 'insist'
+          ? 'Лев уступил. При открытии спишем ' + v.penalty + ' ₽.'
+          : ''
+    if (s.debate && (!v.penalty || s.consent === v.key)) {
+      s.debate = false
+      speed = 1
+      last = performance.now()
+    }
+    panel.scrollTop = 0
+  }
   if (a === 'until') boundary = i
   if (a === 'keep') {
     const part = prefix(s.plan, boundary)
-    if (
-      !s.saved.some(
-        (x) => x.h === boundary && x.ids.length === part.length && x.ids.every((k) => part.includes(k)),
-      )
-    )
-      s.saved.unshift({ h: boundary, ids: part })
+    const times = Object.fromEntries(part.map((j) => [j, startOf(j)]))
+    s.saved.unshift({ h: boundary, ids: part, times })
     msg = 'Сохранено. Теперь можно заменить эту часть, не меняя вечер.'
   }
-  if (a === 'wipe') s.plan = s.plan.filter((j) => films[j][2] > boundary)
+  if (a === 'wipe') s.plan = s.plan.filter((j) => endOf(j) > boundary)
   if (a === 'drop') s.saved.splice(i, 1)
   if (a === 'clear') s.plan = []
   if (a === 'load') {
     boundary = s.saved[i].h
-    const next = splicePlan(s.plan, s.saved[i].ids, boundary)
+    const old = s.times,
+      rest = s.plan.filter((j) => endOf(j) > boundary)
+    s.times = {
+      ...s.times,
+      ...(s.saved[i].times || Object.fromEntries(s.saved[i].ids.map((j) => [j, films[j][1]]))),
+    }
+    const next = rest.some((j) => s.saved[i].ids.includes(j))
+      ? null
+      : splicePlan(rest, s.saved[i].ids, boundary)
+    if (!next || !s.saved[i].ids.every((j) => available(s.day + 1).includes(j))) s.times = old
     if (!next) msg = 'Поздний сеанс пересекает границу. Снимите его вручную.'
     else if (s.saved[i].ids.every((j) => available(s.day + 1).includes(j))) s.plan = next
     else msg = 'Сначала продлите права'
@@ -615,33 +758,16 @@ document.onclick = (e) => {
   if (a === 'film') {
     if (s.plan.includes(i)) s.plan = s.plan.filter((j) => j !== i)
     else if (compatible([...s.plan, i])) s.plan.push(i)
-    else msg = 'Все залы заняты в этот интервал. Снимите пересекающийся показ.'
-  }
-  if (a === 'target' && s.q?.i !== i) {
-    s.q = quote(i)
-    msg = 'Сравните отклик и затраты. Выберите канал со стрелкой ↑. Заказ спишется завтра.'
-  }
-  if (s.q && (a === 'cancel' || !s.plan.includes(s.q.i))) {
-    s.q = null
-    msg = 'Рекламный заказ снят.'
-  }
-  if (a === 'pivot' && s.moves < 4 && s.q) {
-    const next = move(s.q, i)
-    if (next) {
-      next.turns = (s.q.turns || 0) + 1
-      s.actions.pivot = true
-      if (next.turns >= 2) s.actions.exchange = true
-      s.q = next
-      s.moves++
-      const limits = amounts(next)
-        .slice(s.q.rates.length)
-        .map((v, k) => (v < 1e-6 ? ['бюджет', 'часы', 'зоны', 'места'][k] : ''))
-        .filter(Boolean)
-      msg = 'Предел · ' + limits.join(', ') + '.'
+    else {
+      editing = i
+      msg = 'Зал занят. Выберите другой час под названием фильма.'
     }
   }
   save()
   render()
+  if (editing >= 0 && (a === 'edit' || a === 'film'))
+    panel.querySelector?.('.schedule')?.scrollIntoView?.({ block: 'nearest' })
+  if (a === 'slot' || a === 'adopt') panel.scrollTop = 0
 }
 document.onkeydown = (e) => {
   if (s.lesson) {
@@ -672,7 +798,18 @@ function frame(now) {
   if (!document.hidden) {
     const limit =
       s.lesson === 'sales' ? 50 - s.tick : s.lesson === 'watch' ? (3 - s.day) * 400 - s.tick : Infinity
+    if (!s.lesson && s.debate && speed) {
+      const v = evaluatePlan(s.day + 1)
+      if (!v.penalty || v.key === s.consent) s.debate = false
+    }
     advance(Math.min(Math.max(0, now - last), (limit * 50) / (speed || 1)), speed)
+    if (s.debate && speed) {
+      speed = 0
+      show(1)
+      msg = 'Лев приостановил закрытие. Прими предложение, исправь афишу или возьми риск на себя.'
+      render()
+      save()
+    }
     if ((s.lesson === 'sales' && s.tick >= 50) || (s.lesson === 'watch' && s.day >= 3)) {
       speed = 0
       s.lesson = s.day === 3 ? 'result' : 'edit'

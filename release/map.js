@@ -200,7 +200,7 @@ function draw(alpha) {
     else if ((i === -1 && j === 1) || (i === 1 && j === -1)) {
       for (const m of [-1, 1]) rect(x + m * 26, y - 52, 5, 56, '#40505a')
       rect(x - 52, y - 63, 104, 50, '#f4db9b')
-      tag(x, y - 35, s.q && impact(s.q).cost ? title(s.q.i) : 'Реклама', 3, s.q ? '#b84c35' : '#255665')
+      tag(x, y - 35, 'Реклама', 3, '#255665')
       if (has(7)) for (let k = -4; k <= 4; k++) disc(x + 11 * k, y - 59, 3, '#fff3b1')
     } else if (seed % 4 === 0 || Math.abs(i) + Math.abs(j) === 1) {
       tile(i, j, 40, 20, 0, '#d7e3bb')

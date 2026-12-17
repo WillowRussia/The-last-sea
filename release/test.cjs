@@ -79,30 +79,84 @@ function test() {
     console.log(n, 'rooms', seen.size, 'bases')
   }
   fresh()
-  s.q = move(move(quote(2), 0), 1)
-  assert.equal(adjusted(2), 638)
-  s.plan = [1, 2, 3]
-  clock()(20000, 1)
-  assert.equal(s.base, 1458)
-  assert.equal(s.log.filter((r) => r[2] === 'Реклама').length, 1)
-  let snapshot = encode()
-  clock()(20000, 1)
-  let actual = encode()
-  restore(snapshot)
-  clock()(20000, 1)
-  assert.equal(encode(), actual)
+  assert.equal(demand(0, 2), 14)
+  assert(demand(0, 2, 50, 17) > demand(0, 2, 50, 10))
+  assert(demand(2, 2, 50, 13) > demand(2, 2, 50, 18))
+  // Independent exhaustive enumeration of all allowed starts, including skipping each film.
+  for (const d of [4, 31, 61]) {
+    fresh()
+    s.day = d - 1
+    s.openings = [1, 31, 61].filter((x) => x <= d)
+    const ids = [0, 1, 2, 3],
+      busy = Array(24).fill(0)
+    let top = 0
+    function brute(k, score) {
+      if (k === ids.length) {
+        top = Math.max(top, score)
+        return
+      }
+      brute(k + 1, score)
+      const i = ids[k]
+      for (let h = 10; h + lengthOf(i) <= 24; h++) {
+        const end = h + lengthOf(i)
+        if (busy.slice(h, end).some((x) => x >= halls(d))) continue
+        for (let t = h; t < end; t++) busy[t]++
+        brute(k + 1, score + slotScore(i, h, d))
+        for (let t = h; t < end; t++) busy[t]--
+      }
+    }
+    brute(0, 0)
+    const alt = flexible(ids, d)
+    assert.equal(alt.score, top)
+    s.times = alt.times
+    assert(compatible(alt.ids, d))
+    console.log('Flexible hours', d, top)
+  }
   fresh()
-  const before = best([0, 1, 2], (i) => adjusted(i, 15), 15)
-  assert.equal(before, 470)
-  s.q = move(quote(0, 15), 0)
+  s.day = 14
+  s.limits = [42]
   assert.equal(adjusted(0, 15), 718)
-  assert.equal(
-    best([0, 1, 2], (i) => adjusted(i, 15), 15),
-    718,
-  )
-  assert.equal(impact(s.q).cost, 42)
+  assert.equal(evaluatePlan(15).ad.cost, 42)
+  s.limits = [112]
+  const pack = allocate([0, 3], 15)
+  assert(pack.by[0].reach > 0 && pack.by[3].reach > 0)
+  assert.equal(pack.gain, 352)
+  for (const d of [4, 15, 31, 61])
+    for (const lim of [[0], [42, 4, 2], [112, 8, 5]]) {
+      s.limits = lim
+      const a = allocate([0, 1, 2, 3], d)
+      a.used.forEach((v, k) => assert(v <= a.limits[k] + 1e-6))
+      for (const [i, p] of Object.entries(a.by)) assert(p.reach + demand(+i, d) <= cap() + 1e-6)
+      assert(a.gain >= 0)
+    }
+  s.plan = []
+  s.until = [20, 20, 20, 20]
+  const v = evaluatePlan(15)
+  assert(v.penalty > 0)
+  clock()(20000, 1)
+  assert(s.debate && s.tick === 399)
+  const snapshot = encode()
+  s.consent = v.key
+  clock()(50, 1)
+  assert.equal(s.review.penalty, v.penalty)
+  restore(snapshot)
+  adopt()
+  assert(!evaluatePlan(15).penalty)
+  clock()(50, 1)
+  assert.equal(s.day, 15)
+  assert.equal(s.review.penalty, 0)
+  assert.equal(s.log.filter((r) => r[2] === 'Реклама').length, 1)
+  const before = encode()
+  clock()(2000, 1)
+  const after = encode()
+  restore(before)
+  clock()(2000, 1)
+  assert.equal(encode(), after)
   fresh()
-  clock()(1800000, 1)
+  while (!s.end) {
+    s.consent = evaluatePlan(s.day + 1).key
+    clock()(20000, 1)
+  }
   assert.equal(s.end, 'Банкротство')
   fresh()
   while (!s.end) {
@@ -110,8 +164,8 @@ function test() {
     if (s.day === 3) buy(1)
     if (s.day === 7) buy(4)
     for (const i of catalog()) if (!(s.until[i] > s.day) && s.cash > 1400 && s.day < 90) renew(i)
-    s.plan = solve(available(s.day + 1), (i) => value(i), s.day + 1).ids
-    if (s.plan.length) s.q = move(quote(s.plan[0]), 0)
+    if (s.day < 90) adopt()
+    assert(!s.debate)
     assert(s.shows.every((f) => f.seats >= f.sold))
     clock()(20000, 1)
   }
